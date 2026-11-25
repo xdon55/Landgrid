@@ -6,9 +6,9 @@ export default function TechnologyPage() {
     <>
       <PageHeader
         kicker="TECHNOLOGY SPOTLIGHT"
-        title="Powered by GreenValley"
-        accent="& CHC instruments."
-        subtitle="We deploy the latest GNSS receivers, handheld SLAM LiDAR scanners, drones and total stations to deliver unmatched precision on every project."
+        title="Authorized distributor for"
+        accent="GreenValley products."
+        subtitle="We supply and support GreenValley LiDAR hardware and software while deploying the same technology in our own mapping, surveying and engineering projects."
         crumbs={[{ label: "Technology" }]}
         bgImage="images/rtk-receiver.jpg"
       />

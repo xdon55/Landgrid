@@ -1,5 +1,5 @@
 import { useRevealContainer } from "../hooks/useReveal";
-import { LIBASE2 } from "../lib/data";
+import { GREENVALLEY_PRODUCTS, LIBASE2 } from "../lib/data";
 import {
   Satellite,
   Gauge,
@@ -26,14 +26,43 @@ export default function Technology() {
             </span>
           </div>
           <h2 className="reveal reveal-delay-1 font-display mt-6 text-4xl leading-[1.05] font-extrabold tracking-tight text-forest-950 sm:text-5xl lg:text-[56px]">
-            Powered by
+            Authorized distributor for
             <br />
-            <span className="text-gold-gradient">GreenValley</span> & CHC instruments
+            <span className="text-gold-gradient">GreenValley</span> products
           </h2>
+          <img
+            src="images/greenvalley/greenvalley-logo.png"
+            alt="GreenValley International logo"
+            className="reveal reveal-delay-1 mt-6 h-28 w-auto"
+            loading="lazy"
+          />
           <p className="reveal reveal-delay-2 mt-6 text-[15px] leading-relaxed text-forest-900/70">
-            Our field teams deploy the latest GNSS receivers, handheld SLAM LiDAR scanners,
-            drones and total stations to deliver unmatched precision on every project.
+            Landgrid Uganda Limited supplies and supports GreenValley handheld SLAM LiDAR,
+            UAV LiDAR, mobile laser scanning systems and LiDAR360 software in Uganda,
+            while also deploying the same technology on our own projects.
           </p>
+        </div>
+
+        <div className="reveal mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {GREENVALLEY_PRODUCTS.slice(0, 4).map((product) => (
+            <div key={product.name} className="rounded-2xl p-2">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="h-48 w-full object-contain"
+                loading="lazy"
+              />
+              <div className="font-mono mt-3 text-[9px] tracking-[0.22em] text-gold-600">
+                {product.category.toUpperCase()}
+              </div>
+              <h3 className="font-display mt-1 text-[15px] font-extrabold text-forest-950">
+                {product.name}
+              </h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-forest-900/65">
+                {product.tagline}
+              </p>
+            </div>
+          ))}
         </div>
 
         {/* LiBase2 spotlight */}
@@ -41,11 +70,10 @@ export default function Technology() {
           {/* Product visual */}
           <div className="relative min-h-[420px] overflow-hidden lg:min-h-[560px]">
             <img
-              src="images/rtk-receiver.jpg"
+              src={LIBASE2.image}
               alt="LiBase2 RTK GNSS receiver"
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.6s] ease-out hover:scale-105"
+              className="absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-[1.6s] ease-out hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest-950/70 via-transparent to-forest-950/30" />
             <div className="absolute top-6 left-6 rounded-full border border-gold-500/40 bg-forest-950/70 px-4 py-1.5 backdrop-blur-sm">
               <span className="font-mono text-[10px] tracking-[0.3em] text-gold-400">
                 FLAGSHIP PRODUCT

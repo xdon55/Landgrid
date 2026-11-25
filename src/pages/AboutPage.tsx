@@ -12,7 +12,7 @@ export default function AboutPage() {
         accent="World-class precision."
         subtitle={`Since ${COMPANY.founded}, we have combined local knowledge with cutting-edge technology to become one of East Africa's most trusted geospatial, surveying and engineering firms.`}
         crumbs={[{ label: "About" }]}
-        bgImage="images/hero.jpg"
+        bgImage="images/drone.jpg"
       >
         <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
           {STATS.map((s) => (

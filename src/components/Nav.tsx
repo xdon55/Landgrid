@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Crosshair, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import DownloadButton from "./DownloadButton";
 import { cn } from "../utils/cn";
 
@@ -18,13 +18,11 @@ const LINKS = [
 export function LogoMark({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn("group flex items-center gap-3", className)}>
-      <span className="relative grid h-10 w-10 place-items-center">
-        <Crosshair
-          className="h-9 w-9 text-gold-500 transition-transform duration-700 group-hover:rotate-90"
-          strokeWidth={1.4}
-        />
-        <span className="absolute h-1.5 w-1.5 rounded-full bg-gold-500" />
-      </span>
+      <img
+        src="images/landgrid-logo.png"
+        alt="Landgrid Uganda Limited logo"
+        className="h-16 w-16 shrink-0 rounded-full bg-ivory object-contain transition-transform duration-500 group-hover:scale-105"
+      />
       <span className="leading-none">
         <span className="font-display block text-[17px] font-extrabold tracking-[0.14em] text-ivory">
           LANDGRID
@@ -65,7 +63,7 @@ export default function Nav() {
           : "border-b border-forest-800/60 bg-forest-950/85 backdrop-blur-xl",
       )}
     >
-      <div className="mx-auto flex h-[76px] max-w-[1400px] items-center justify-between px-6 lg:px-10">
+      <div className="mx-auto flex h-[88px] max-w-[1400px] items-center justify-between px-6 lg:px-10">
         <LogoMark />
 
         <nav className="hidden items-center gap-7 lg:flex">

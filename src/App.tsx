@@ -9,6 +9,7 @@ import GNSSTrackingPage from "./pages/GNSSTrackingPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import ContactPage from "./pages/ContactPage";
 import QuoteBuilderPage from "./pages/QuoteBuilderPage";
+import SitemapPage from "./pages/SitemapPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/quote" element={<QuoteBuilderPage />} />
+          <Route path="/sitemap" element={<SitemapPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

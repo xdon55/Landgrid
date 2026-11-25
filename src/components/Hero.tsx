@@ -29,8 +29,8 @@ export default function Hero() {
       {/* Background image */}
       <div className="absolute inset-0">
         <img
-          src="images/hero.jpg"
-          alt="Landgrid surveyor on the hills of Uganda"
+          src="https://images.pexels.com/photos/6876424/pexels-photo-6876424.jpeg?auto=compress&cs=tinysrgb&w=1920"
+          alt="Aerial view of green terraced hills"
           className="h-full w-full scale-105 object-cover"
           style={{
             transform: `scale(1.08) translate(${mouse.x * -8}px, ${mouse.y * -6}px)`,

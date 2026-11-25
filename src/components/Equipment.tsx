@@ -1,5 +1,11 @@
 import { useRevealContainer } from "../hooks/useReveal";
-import { LIGRIP_O2_LITE, LIGRIP_O2 } from "../lib/data";
+import {
+  GREENVALLEY_APPLICATIONS,
+  GREENVALLEY_PRODUCTS,
+  GREENVALLEY_SOFTWARE,
+  LIGRIP_O2_LITE,
+  LIGRIP_O2,
+} from "../lib/data";
 import {
   ScanLine,
   Crosshair,
@@ -45,13 +51,13 @@ function ProductCard({
       className={`reveal grid overflow-hidden rounded-3xl border border-forest-800/50 bg-forest-900/40 backdrop-blur-sm lg:grid-cols-2 ${reversed ? "lg:[direction:rtl]" : ""}`}
     >
       {/* Image side */}
-      <div className="relative min-h-[380px] overflow-hidden [direction:ltr]">
+      <div className="relative min-h-[420px] overflow-hidden [direction:ltr]">
         <img
           src={product.image}
           alt={product.name}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.6s] hover:scale-105"
+          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-[1.6s] hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-forest-950/80 via-forest-950/20 to-forest-950/40" />
+        
 
         {/* Floating SKU badge */}
         <div className="absolute top-6 left-6 rounded-full border border-gold-500/40 bg-forest-950/80 px-4 py-1.5 backdrop-blur-sm">
@@ -151,20 +157,98 @@ export default function Equipment() {
             <div className="reveal flex items-center gap-3">
               <span className="h-px w-10 bg-gold-500" />
               <span className="font-mono text-[11px] tracking-[0.35em] text-forest-300">
-                EQUIPMENT CATALOG — LIGRIP SERIES
+                AUTHORIZED GREENVALLEY DISTRIBUTOR
               </span>
             </div>
             <h2 className="reveal reveal-delay-1 font-display mt-6 text-4xl leading-[1.05] font-extrabold tracking-tight text-ivory sm:text-5xl lg:text-[56px]">
-              Handheld SLAM
+              GreenValley LiDAR
               <br />
-              <span className="text-gold-gradient">LiDAR Scanners</span>
+              <span className="text-gold-gradient">Product Catalogue</span>
             </h2>
           </div>
           <p className="reveal reveal-delay-2 max-w-md text-[15px] leading-relaxed text-forest-100/70 lg:ml-auto">
-            Our field teams deploy GreenValley's complete LiGrip range —
-            from the compact O2 Lite to the flagship O2 — delivering
-            centimetre-level SLAM LiDAR data on every project we undertake.
+            Landgrid Uganda Limited is an authorized distributor of GreenValley
+            International products in Uganda, supplying LiGrip, LiAir, LiMobile
+            and LiDAR360 solutions with local support and operator training.
           </p>
+        </div>
+
+        <div className="reveal mb-12 rounded-3xl border border-gold-500/30 bg-gold-500/10 p-6 lg:p-8">
+          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+            <div>
+              <img
+                src="images/greenvalley/greenvalley-logo.png"
+                alt="GreenValley International logo"
+                className="mb-5 h-28 w-auto"
+                loading="lazy"
+              />
+              <div className="font-mono text-[10px] tracking-[0.35em] text-gold-400">
+                OFFICIAL DISTRIBUTION PARTNER
+              </div>
+              <h3 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-ivory sm:text-3xl">
+                Sales, deployment, training and local support.
+              </h3>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-forest-100/70">
+                We help organisations select the right GreenValley platform for terrain,
+                forestry, mining, powerline, utilities, HD maps and mobile mapping workflows.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {GREENVALLEY_APPLICATIONS.map((app) => (
+                <span
+                  key={app}
+                  className="rounded-full border border-gold-500/30 bg-forest-950/60 px-4 py-2 text-center text-[12px] font-semibold text-forest-100"
+                >
+                  {app}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="reveal mb-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {GREENVALLEY_PRODUCTS.map((product) => (
+            <article
+              key={product.name}
+              className="group flex min-h-[420px] flex-col rounded-2xl border border-forest-800/50 bg-gradient-to-b from-forest-900/80 to-forest-950/80 p-5 transition-all duration-500 hover:-translate-y-1 hover:border-gold-500/40"
+            >
+              <div className="grid h-56 place-items-center">
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="max-h-56 w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+              <div className="font-mono mt-4 text-[9px] tracking-[0.25em] text-gold-500">
+                {product.category.toUpperCase()}
+              </div>
+              <h3 className="font-display mt-1 text-lg font-extrabold text-ivory">
+                {product.name}
+              </h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-forest-100/65">
+                {product.tagline}
+              </p>
+              <div className="mt-4 grid gap-1.5 border-t border-forest-700/50 pt-4">
+                {product.technicalSpecs.slice(0, 4).map((spec) => (
+                  <div key={spec.label} className="flex justify-between gap-3 text-[11px]">
+                    <span className="text-forest-300/80">{spec.label}</span>
+                    <span className="text-right font-semibold text-forest-100">{spec.value}</span>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="reveal mb-12 grid gap-4 lg:grid-cols-3">
+          {GREENVALLEY_SOFTWARE.map((item) => (
+            <div key={item.name} className="rounded-2xl border border-forest-800/50 bg-forest-900/40 p-6">
+              <div className="font-mono text-[10px] tracking-[0.3em] text-gold-500">SOFTWARE</div>
+              <h3 className="font-display mt-2 text-xl font-extrabold text-ivory">{item.name}</h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-forest-100/65">{item.tagline}</p>
+            </div>
+          ))}
         </div>
 
         {/* Product cards */}

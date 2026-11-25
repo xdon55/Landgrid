@@ -5,10 +5,10 @@ export default function EquipmentPage() {
   return (
     <>
       <PageHeader
-        kicker="EQUIPMENT CATALOG · LIGRIP SERIES"
-        title="Handheld SLAM"
-        accent="LiDAR scanners."
-        subtitle="Our field teams deploy GreenValley's complete LiGrip range — from the compact O2 Lite to the flagship O2 — delivering centimetre-level SLAM LiDAR data on every project."
+        kicker="AUTHORIZED GREENVALLEY DISTRIBUTOR"
+        title="GreenValley LiDAR"
+        accent="products in Uganda."
+        subtitle="Landgrid Uganda Limited supplies and supports GreenValley LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile mapping platforms and LiDAR360 software."
         crumbs={[{ label: "LiDAR Equipment" }]}
         bgImage="images/ligrip-o2.jpg"
       />

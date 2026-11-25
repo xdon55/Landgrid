@@ -34,7 +34,7 @@ export const SERVICES = [
     index: "02",
     title: "UAV Mapping & LiDAR",
     description:
-      "High-resolution drone photogrammetry, LiDAR point clouds, orthomosaics, DSM/DTM terrain models and volumetric analysis for agriculture, mining and infrastructure corridors.",
+      "High-resolution drone photogrammetry, GreenValley LiDAR point clouds, orthomosaics, DSM/DTM terrain models and volumetric analysis for agriculture, mining and infrastructure corridors.",
     tags: ["Photogrammetry", "LiDAR", "Volumetrics"],
   },
   {
@@ -80,17 +80,17 @@ export const SERVICES = [
   {
     id: "equipment",
     index: "08",
-    title: "Advanced Survey Equipment",
+    title: "GreenValley LiDAR Distribution",
     description:
-      "Our teams deploy cutting-edge GreenValley and CHC technology — GNSS receivers, handheld SLAM LiDAR scanners, drones, total stations and GPR — ensuring every project benefits from the latest instrumentation.",
-    tags: ["GNSS", "SLAM LiDAR", "Total Stations"],
+      "Landgrid Uganda Limited is an authorized distributor of GreenValley International products in Uganda — supplying LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile MLS systems and LiDAR360 software with local support and operator training.",
+    tags: ["Authorized Distributor", "GreenValley", "LiDAR360"],
   },
 ];
 
 export const VALUES = [
   {
     title: "Latest Technology",
-    text: "We deploy cutting-edge CHC & GreenValley GNSS receivers, SLAM LiDAR scanners, drones, GPR and our own nationwide CORS network on every project.",
+    text: "Authorized GreenValley distributor with access to LiGrip SLAM scanners, LiAir UAV LiDAR, LiMobile MLS, LiDAR360 software, CHC GNSS and our nationwide CORS network.",
   },
   {
     title: "Certified Professionals",
@@ -186,6 +186,7 @@ export const TESTIMONIAL = {
 export const LIBASE2 = {
   name: "LiBase2 RTK",
   subtitle: "Ready-to-Use Intelligent GNSS Receiver",
+  image: "images/greenvalley/libase2-rtk.png",
   intro:
     "An intelligent GNSS receiver built for fast and reliable field surveying. Calibration-free inertial navigation enables tilt measurement up to 60° without bubble leveling — capture points instantly while maintaining centimetre-level accuracy.",
   specs: [
@@ -274,7 +275,7 @@ export const LIGRIP_O2_LITE = {
     "Real Estate Surveying",
     "Construction Surveying",
   ],
-  image: "images/ligrip-o2-lite.jpg",
+  image: "images/greenvalley/ligrip-o2-lite-detail.png",
 };
 
 export const LIGRIP_O2 = {
@@ -337,8 +338,156 @@ export const LIGRIP_O2 = {
     "Mining",
     "Real Estate Surveying",
   ],
-  image: "images/ligrip-o2.jpg",
+  image: "images/greenvalley/ligrip-o2-detail.png",
 };
+
+export const GREENVALLEY_PRODUCTS = [
+  {
+    name: "LiMobile M2 Lite",
+    category: "Mobile Laser Scanning",
+    tagline: "Cost-Effective Mobile Laser Scanning System",
+    image: "images/greenvalley/limobile-m2-lite.png",
+    summary:
+      "Entry-level mobile mapping system for efficient road, urban asset and corridor data capture.",
+    technicalSpecs: [
+      { label: "Weight", value: "6 kg" },
+      { label: "LiDAR Range", value: "300 m" },
+      { label: "Panoramic Camera", value: "30 MP" },
+      { label: "Navigation", value: "Multi-sensor fusion + SLAM" },
+      { label: "DMI", value: "Optional support" },
+      { label: "Software", value: "LiDAR360MLS" },
+    ],
+  },
+  {
+    name: "LiGrip O2",
+    category: "Handheld SLAM LiDAR",
+    tagline: "Flagship Handheld SLAM LiDAR Scanner",
+    image: "images/greenvalley/ligrip-o2.png",
+    summary:
+      "Flagship handheld SLAM scanner integrating LiDAR, panoramic cameras, VSLAM cameras and GNSS antenna.",
+    technicalSpecs: [
+      { label: "Weight", value: "2.2 kg" },
+      { label: "Absolute Accuracy", value: "< 3 cm" },
+      { label: "Scan Rate", value: "Up to 640,000 pts/s" },
+      { label: "Max Range", value: "300 m" },
+      { label: "Panoramic Camera", value: "12 MP × 3" },
+      { label: "FOV", value: "280° × 360°" },
+    ],
+  },
+  {
+    name: "LiAir Xmini",
+    category: "UAV LiDAR",
+    tagline: "Close-range scenarios inspection solution",
+    image: "images/greenvalley/liair-xmini.png",
+    summary:
+      "Compact UAV LiDAR for close-range inspection and rapid 3D data capture in confined scenarios.",
+    technicalSpecs: [
+      { label: "Total Weight", value: "405 g" },
+      { label: "Point Rate", value: "200K pts/s" },
+      { label: "FOV", value: "360° × 59°" },
+      { label: "Accuracy (SLAM)", value: "< 1 cm relative / 5 cm absolute" },
+      { label: "Power", value: "20 W low-power design" },
+      { label: "Flight Time", value: "Up to 20 minutes" },
+    ],
+  },
+  {
+    name: "LiAir X4 Plus",
+    category: "UAV LiDAR",
+    tagline: "One System. Dual Platforms. Smarter Workflows.",
+    image: "images/greenvalley/liair-x4-plus.png",
+    summary:
+      "Versatile UAV LiDAR system designed for flexible workflows across multiple collection platforms.",
+    technicalSpecs: [
+      { label: "LiDAR Sensor", value: "32-channel lightweight LiDAR" },
+      { label: "Mapping Camera", value: "26 MP" },
+      { label: "Panoramic Camera", value: "12 MP × 3" },
+      { label: "Navigation", value: "High-precision INS" },
+      { label: "Automation", value: "AirPilot autonomous flight" },
+      { label: "SLAM Accuracy", value: "Better than 5 cm" },
+    ],
+  },
+  {
+    name: "LiAir H800",
+    category: "UAV LiDAR",
+    tagline: "UAV LiDAR System",
+    image: "images/greenvalley/liair-h800.png",
+    summary:
+      "UAV LiDAR system for terrain, forestry, mining, utilities and corridor mapping applications.",
+    technicalSpecs: [
+      { label: "Weight", value: "2.2 kg" },
+      { label: "Frequency", value: "2000 kHz" },
+      { label: "Scanning Range", value: "1000 m" },
+      { label: "Camera", value: "26 MP" },
+      { label: "Coverage", value: "7 sq.km/hour" },
+      { label: "Aircraft", value: "DJI M350 / M300 RTK" },
+    ],
+  },
+  {
+    name: "LiAir X3C-H",
+    category: "Powerline Inspection",
+    tagline: "Powerline Intelligent Inspection System",
+    image: "images/greenvalley/liair-x3c-h.png",
+    summary:
+      "Intelligent UAV LiDAR solution purpose-built for powerline inspection and vegetation clearance analysis.",
+    technicalSpecs: [
+      { label: "Weight", value: "1.12 kg" },
+      { label: "Camera", value: "26 MP" },
+      { label: "FOV", value: "360°(H) × 40.3°(V)" },
+      { label: "Accuracy", value: "±5 cm" },
+      { label: "Design", value: "Integrated system" },
+      { label: "Operation", value: "GreenValley Flight Assistant" },
+    ],
+  },
+  {
+    name: "LiGrip O2 Lite",
+    category: "Handheld SLAM LiDAR",
+    tagline: "All-Scenario Handheld SLAM LiDAR Scanner",
+    image: "images/greenvalley/ligrip-o2-lite.png",
+    summary:
+      "Compact all-scenario handheld SLAM scanner for featureless environments and centimeter-level mapping.",
+    technicalSpecs: [
+      { label: "Weight", value: "1.3 kg" },
+      { label: "Absolute Accuracy", value: "< 3 cm" },
+      { label: "Scan Rate", value: "200,000 pts/s" },
+      { label: "Max Range", value: "70 m" },
+      { label: "Panoramic Camera", value: "12 MP × 2" },
+      { label: "Storage", value: "512 GB SSD" },
+    ],
+  },
+  {
+    name: "LiMobile M2 Pro",
+    category: "Mobile Laser Scanning",
+    tagline: "Surveying-Grade Mobile Laser Scanning System",
+    image: "images/greenvalley/limobile-m2-pro.png",
+    summary:
+      "Survey-grade mobile laser scanning system for large road networks, HD maps and urban asset inventory.",
+    technicalSpecs: [
+      { label: "Range", value: "300 m" },
+      { label: "Pulse Rate", value: "Up to 1000 kHz" },
+      { label: "LiDAR Precision", value: "1 mm" },
+      { label: "Absolute Accuracy", value: "≤ 3 cm" },
+      { label: "Camera Options", value: "30 MP / 72 MP" },
+      { label: "Mounting", value: "7 predefined angles" },
+    ],
+  },
+];
+
+export const GREENVALLEY_SOFTWARE = [
+  {
+    name: "LiDAR360",
+    tagline: "Professional grade LiDAR point cloud processing platform",
+  },
+  {
+    name: "LiDAR360 MLS",
+    tagline: "Point cloud feature intelligent extraction and analysis software",
+  },
+  {
+    name: "LiPowerline",
+    tagline: "Point cloud processing software for power line inspection and analysis",
+  },
+];
+
+export const GREENVALLEY_APPLICATIONS = ["Forestry", "Power Line", "Terrain", "Mining", "Utilities", "HD Maps"];
 
 export const CHC_GNSS_RECEIVERS = [
   {

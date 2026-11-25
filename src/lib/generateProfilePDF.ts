@@ -10,12 +10,28 @@ import {
   LIBASE2,
   LIGRIP_O2_LITE,
   LIGRIP_O2,
-  CHC_GNSS_RECEIVERS,
-  HCE320_CONTROLLER,
+  GREENVALLEY_PRODUCTS,
+  GREENVALLEY_SOFTWARE,
+  GREENVALLEY_APPLICATIONS,
   GPS_TRACKING,
 } from "./data";
 
-/* ---------- Brand palette (RGB) ---------- */
+type RGB = [number, number, number];
+
+const PAGE_W = 210;
+const PAGE_H = 297;
+const MARGIN = 16;
+const CONTENT_W = PAGE_W - MARGIN * 2;
+const FOOTER_Y = 280;
+const CONTENT_TOP = 44;
+const CONTENT_BOTTOM = FOOTER_Y - 6;
+let landgridLogoData: string | null = null;
+
+let pdfPage = 0;
+let pdfTheme: "light" | "dark" = "light";
+let pdfDoc: jsPDF | null = null;
+let pageFresh = false;
+
 const FOREST_950: RGB = [5, 23, 16];
 const FOREST_900: RGB = [10, 39, 27];
 const FOREST_800: RGB = [18, 61, 43];
@@ -26,1206 +42,871 @@ const FOREST_100: RGB = [220, 238, 228];
 const GOLD: RGB = [212, 162, 76];
 const GOLD_LIGHT: RGB = [242, 224, 184];
 const IVORY: RGB = [247, 245, 239];
-const MUTED: RGB = [120, 128, 122];
+const WHITE: RGB = [255, 255, 255];
+const INK: RGB = [51, 60, 55];
+const MUTED: RGB = [112, 120, 116];
 
-type RGB = [number, number, number];
+const imageCache = new Map<string, string | null>();
+const aliasMap = new Map<string, string>();
+let aliasCounter = 0;
 
-const PAGE_W = 210;
-const PAGE_H = 297;
-const MARGIN = 18;
-const CONTENT_W = PAGE_W - MARGIN * 2;
+/** Loads an image, downsizes it on a canvas and returns a compact data URL. */
+async function loadImage(url: string, maxDim = 1000, keepAlpha = false): Promise<string | null> {
+  const key = `${url}|${maxDim}|${keepAlpha}`;
+  if (imageCache.has(key)) return imageCache.get(key)!;
+  const result = await new Promise<string | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(null);
+        if (!keepAlpha) {
+          ctx.fillStyle = "#051710";
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(keepAlpha ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.8));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  imageCache.set(key, result);
+  return result;
+}
 
-/* ---------- Helpers ---------- */
-async function loadImage(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
+function imageAlias(dataUrl: string) {
+  let alias = aliasMap.get(dataUrl);
+  if (!alias) {
+    alias = `img${aliasCounter++}`;
+    aliasMap.set(dataUrl, alias);
   }
+  return alias;
 }
 
 function fill(doc: jsPDF, color: RGB) {
   doc.setFillColor(color[0], color[1], color[2]);
 }
+
 function stroke(doc: jsPDF, color: RGB) {
   doc.setDrawColor(color[0], color[1], color[2]);
 }
+
 function ink(doc: jsPDF, color: RGB) {
   doc.setTextColor(color[0], color[1], color[2]);
 }
 
-/** Draws the Landgrid survey-mark logo: ring + crosshair + dot, then wordmark. */
-function drawLogo(doc: jsPDF, x: number, y: number, dark = true) {
-  const c = dark ? IVORY : FOREST_800;
-  stroke(doc, GOLD);
-  doc.setLineWidth(1.3);
-  doc.circle(x + 9, y + 9, 8.5);
-  doc.setLineWidth(0.8);
-  doc.line(x + 9, y - 3, x + 9, y + 4);
-  doc.line(x + 9, y + 14, x + 9, y + 21);
-  doc.line(x - 3, y + 9, x + 4, y + 9);
-  doc.line(x + 14, y + 9, x + 21, y + 9);
-  fill(doc, GOLD);
-  doc.circle(x + 9, y + 9, 2.1, "F");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(26);
-  ink(doc, c);
-  doc.text("LANDGRID", x + 30, y + 12);
-  const w = doc.getTextWidth("LANDGRID");
-  ink(doc, GOLD);
-  doc.setFontSize(10);
-  doc.text("UGANDA LIMITED", x + 30 + (w - doc.getTextWidth("UGANDA LIMITED")), y + 18);
+function font(doc: jsPDF, size: number, style: "normal" | "bold" | "italic" | "bolditalic" = "normal", color: RGB = INK) {
+  doc.setFont("helvetica", style);
+  doc.setFontSize(size);
+  ink(doc, color);
 }
 
-function pageFooter(doc: jsPDF, num: number) {
-  stroke(doc, GOLD);
-  doc.setLineWidth(0.4);
-  doc.line(MARGIN, PAGE_H - 18, PAGE_W - MARGIN, PAGE_H - 18);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  ink(doc, MUTED);
-  doc.text(`Landgrid Uganda Limited — Company Profile ${new Date().getFullYear()}`, MARGIN, PAGE_H - 10);
-  const pg = String(num).padStart(2, "0");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  ink(doc, FOREST_700);
-  doc.text(pg, PAGE_W - MARGIN - doc.getTextWidth(pg), PAGE_H - 10);
+function lineHeight(size: number) {
+  return size * 0.52;
 }
 
-/** Kicker + big title used on light pages. */
-function sectionHeader(doc: jsPDF, kicker: string, title: string, y: number): number {
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  ink(doc, GOLD);
-  doc.text(kicker.toUpperCase().split("").join(" "), MARGIN, y);
-  doc.setFontSize(34);
-  ink(doc, FOREST_900);
-  const lines = doc.splitTextToSize(title, CONTENT_W * 0.95);
-  doc.text(lines, MARGIN, y + 17);
-  return y + 17 + lines.length * 13;
-}
-
-function bodyText(
+function textBlock(
   doc: jsPDF,
   text: string,
   x: number,
   y: number,
-  w: number,
+  width: number,
   size = 14,
-  color: RGB = [51, 60, 55],
-): string[] {
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(size);
-  ink(doc, color);
-  // Line height ~ 1.45 × size in pt → in mm ≈ size * 0.51
-  doc.setLineHeightFactor?.(1.45);
-  const lines: string[] = doc.splitTextToSize(text, w);
-  doc.text(lines, x, y);
-  return lines;
-}
-
-function chip(doc: jsPDF, label: string, x: number, y: number): number {
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  const w = doc.getTextWidth(label) + 14;
-  fill(doc, FOREST_100);
-  doc.roundedRect(x, y, w, 10, 5, 5, "F");
-  ink(doc, FOREST_700);
-  doc.text(label, x + 7, y + 7);
-  return x + w + 4;
-}
-
-/* ---------- Pages ---------- */
-function coverPage(doc: jsPDF, hero: string | null) {
-  fill(doc, FOREST_950);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-
-  // Concentric survey rings, right side
-  stroke(doc, FOREST_700);
-  for (let r = 24; r <= 150; r += 18) {
-    doc.setLineWidth(0.22);
-    doc.circle(PAGE_W + 10, 118, r);
+  color: RGB = INK,
+  style: "normal" | "bold" | "italic" | "bolditalic" = "normal",
+  flow = false,
+) {
+  font(doc, size, style, color);
+  const lines = doc.splitTextToSize(text, width) as string[];
+  const lh = lineHeight(size);
+  if (!flow) {
+    lines.forEach((line, index) => doc.text(line, x, y + index * lh));
+    return y + lines.length * lh;
   }
-  stroke(doc, GOLD);
-  doc.setLineWidth(0.3);
-  doc.circle(PAGE_W + 10, 118, 60);
 
-  // Topo curves
-  stroke(doc, FOREST_800);
+  let cursorY = y;
+  lines.forEach((line) => {
+    if (cursorY > CONTENT_BOTTOM) {
+      cursorY = breakPage(doc);
+    }
+    font(doc, size, style, color);
+    doc.text(line, x, cursorY);
+    cursorY += lh;
+  });
+  return cursorY;
+}
+
+function drawLogo(doc: jsPDF, x: number, y: number, dark = true) {
+  if (landgridLogoData) {
+    if (dark) {
+      fill(doc, IVORY);
+      doc.roundedRect(x, y - 5, 32, 32, 4, 4, "F");
+    }
+    addImage(doc, landgridLogoData, x, y - 5, 32, 32, "contain");
+    return;
+  }
+  font(doc, 17, "bold", dark ? IVORY : FOREST_900);
+  doc.text("LANDGRID", x, y + 8.5);
+}
+
+function pageFooter(doc: jsPDF, pageNum: number, dark = false) {
+  stroke(doc, dark ? FOREST_700 : GOLD);
+  doc.setLineWidth(0.35);
+  doc.line(MARGIN, FOOTER_Y, PAGE_W - MARGIN, FOOTER_Y);
+  font(doc, 9.5, "normal", dark ? FOREST_300 : MUTED);
+  doc.text(`Landgrid Uganda Limited - Company Profile ${new Date().getFullYear()}`, MARGIN, FOOTER_Y + 7);
+  const pg = String(pageNum).padStart(2, "0");
+  font(doc, 11, "bold", dark ? GOLD : FOREST_700);
+  doc.text(pg, PAGE_W - MARGIN - doc.getTextWidth(pg), FOOTER_Y + 7);
+}
+
+function startPage(doc: jsPDF, pageNum: number, theme: "light" | "dark" = "light") {
+  void pageNum;
+  pdfDoc = doc;
+  pdfTheme = theme;
+  if (pdfPage === 0) {
+    pdfPage = 1;
+  } else if (!pageFresh) {
+    doc.addPage();
+    pdfPage++;
+  }
+  pageFresh = false;
+  fill(doc, theme === "dark" ? FOREST_950 : IVORY);
+  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
+  drawLogo(doc, MARGIN, 12, theme === "dark");
+}
+
+function finishPage(doc: jsPDF, pageNum: number, theme: "light" | "dark" = "light") {
+  void pageNum;
+  void theme;
+  pageFooter(doc, pdfPage, pdfTheme === "dark");
+  pageFresh = false;
+}
+
+function breakPage(doc: jsPDF) {
+  if (!pdfDoc) return CONTENT_TOP;
+  pageFooter(doc, pdfPage, pdfTheme === "dark");
+  doc.addPage();
+  pdfPage++;
+  pageFresh = true;
+  fill(doc, pdfTheme === "dark" ? FOREST_950 : IVORY);
+  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
+  drawLogo(doc, MARGIN, 13, pdfTheme === "dark");
+  return CONTENT_TOP;
+}
+
+function ensureSpace(doc: jsPDF, y: number, needed: number) {
+  return y + needed > CONTENT_BOTTOM ? breakPage(doc) : y;
+}
+
+function sectionHeader(doc: jsPDF, kicker: string, title: string, y = 52, theme: "light" | "dark" = "light") {
+  const titleColor = theme === "dark" ? IVORY : FOREST_900;
+  font(doc, 11, "bold", GOLD);
+  const kickerLines = doc.splitTextToSize(kicker.toUpperCase().split("").join(" "), CONTENT_W - 82) as string[];
+  kickerLines.forEach((line, i) => doc.text(line, MARGIN, y + i * 5));
+
+  const maxWidth = CONTENT_W - 10;
+  let titleSize = 25;
+  font(doc, titleSize, "bold", titleColor);
+  let lines = doc.splitTextToSize(title, maxWidth) as string[];
+
+  // Guard against long headings touching the right edge.
+  while (lines.some((line) => doc.getTextWidth(line) > maxWidth) && titleSize > 18) {
+    titleSize -= 1;
+    font(doc, titleSize, "bold", titleColor);
+    lines = doc.splitTextToSize(title, maxWidth) as string[];
+  }
+
+  const startY = y + 13 + Math.max(0, kickerLines.length - 1) * 5;
+  const lh = titleSize * 0.43;
+  lines.forEach((line, i) => doc.text(line, MARGIN, startY + i * lh));
+  return startY + lines.length * lh + 6;
+}
+
+function addImage(
+  doc: jsPDF,
+  dataUrl: string | null,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  mode: "cover" | "contain" = "contain",
+  bg: RGB | null = null,
+) {
+  if (!dataUrl) {
+    fill(doc, FOREST_800);
+    doc.rect(x, y, w, h, "F");
+    return;
+  }
+  try {
+    const type = dataUrl.includes("image/png") ? "PNG" : "JPEG";
+    const props = doc.getImageProperties(dataUrl);
+    const imgRatio = props.width / props.height;
+    const boxRatio = w / h;
+    let drawW = w;
+    let drawH = h;
+    if (mode === "contain") {
+      if (imgRatio > boxRatio) {
+        drawW = w;
+        drawH = w / imgRatio;
+      } else {
+        drawH = h;
+        drawW = h * imgRatio;
+      }
+      if (bg) {
+        fill(doc, bg);
+        doc.rect(x, y, w, h, "F");
+      }
+    } else if (imgRatio > boxRatio) {
+      drawH = h;
+      drawW = h * imgRatio;
+    } else {
+      drawW = w;
+      drawH = w / imgRatio;
+    }
+    doc.addImage(dataUrl, type, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH, imageAlias(dataUrl), "FAST");
+  } catch {
+    fill(doc, FOREST_800);
+    doc.rect(x, y, w, h, "F");
+  }
+}
+
+function drawOfficialGreenValleyLogo(
+  doc: jsPDF,
+  gvLogo: string | null,
+  darkBackplate = false,
+) {
+  const x = PAGE_W - MARGIN - 62;
+  const y = 7;
+  const w = 62;
+  const h = 24;
+  if (gvLogo) {
+    addImage(doc, gvLogo, x, y, w, h, "contain");
+    return;
+  }
+  // Only used if the official image fails to load; keep plain text, not a fake logo mark.
+  font(doc, 12, "bold", darkBackplate ? WHITE : FOREST_900);
+  doc.text("GreenValley International", x, y + 9);
+}
+
+function chip(doc: jsPDF, label: string, x: number, y: number, color: "light" | "dark" = "light") {
+  font(doc, 8.8, "bold", color === "dark" ? FOREST_100 : FOREST_700);
+  const w = doc.getTextWidth(label) + 10;
+  fill(doc, color === "dark" ? FOREST_800 : FOREST_100);
+  doc.roundedRect(x, y, w, 8, 4, 4, "F");
+  doc.text(label, x + 5, y + 5.7);
+  return x + w + 3;
+}
+
+function card(doc: jsPDF, x: number, y: number, w: number, h: number, dark = false, border = true) {
+  fill(doc, dark ? FOREST_900 : WHITE);
+  doc.roundedRect(x, y, w, h, 3, 3, "F");
+  if (!border) return;
+  stroke(doc, dark ? FOREST_700 : [224, 224, 214]);
   doc.setLineWidth(0.25);
-  doc.line(0, 210, 60, 196); doc.line(60, 196, 140, 216); doc.line(140, 216, 210, 202);
-  doc.line(0, 232, 55, 220); doc.line(55, 220, 130, 238); doc.line(130, 238, 210, 226);
+  doc.roundedRect(x, y, w, h, 3, 3);
+}
 
-  drawLogo(doc, MARGIN, MARGIN + 2);
+function drawSpecTable(doc: jsPDF, specs: { label: string; value: string }[], x: number, y: number, w: number, rowH = 11) {
+  specs.forEach((s, i) => {
+    fill(doc, i % 2 === 0 ? FOREST_100 : WHITE);
+    doc.rect(x, y, w, rowH, "F");
+    font(doc, 9.5, "normal", [75, 85, 80]);
+    const labelLines = doc.splitTextToSize(s.label, w * 0.42) as string[];
+    doc.text(labelLines[0], x + 4, y + 7.4);
 
-  // Kicker
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  ink(doc, GOLD);
+    const maxValueWidth = w * 0.5;
+    let valueSize = 9.5;
+    font(doc, valueSize, "bold", FOREST_900);
+    while (doc.getTextWidth(s.value) > maxValueWidth && valueSize > 7) {
+      valueSize -= 0.5;
+      font(doc, valueSize, "bold", FOREST_900);
+    }
+    const valueLines = doc.splitTextToSize(s.value, maxValueWidth) as string[];
+    if (valueLines.length > 1 && doc.getTextWidth(s.value) > maxValueWidth) {
+      font(doc, 7.5, "bold", FOREST_900);
+      doc.text(valueLines[0], x + w - 4 - doc.getTextWidth(valueLines[0]), y + 5.2);
+      doc.text(valueLines[1], x + w - 4 - doc.getTextWidth(valueLines[1]), y + 9.4);
+    } else {
+      doc.text(s.value, x + w - 4 - doc.getTextWidth(s.value), y + 7.4);
+    }
+    y += rowH;
+  });
+  return y;
+}
+
+function coverPage(doc: jsPDF, hero: string | null, gvLogo: string | null) {
+  void hero;
+  startPage(doc, 1, "dark");
+  stroke(doc, FOREST_800);
+  for (let r = 25; r < 165; r += 20) doc.circle(PAGE_W + 8, 112, r);
+
+  drawOfficialGreenValleyLogo(doc, gvLogo, false);
+
+  font(doc, 12, "bold", GOLD);
   doc.text("C O M P A N Y   P R O F I L E", MARGIN, 70);
-
   stroke(doc, GOLD);
-  doc.setLineWidth(0.8);
-  doc.line(MARGIN, 80, MARGIN + 40, 80);
+  doc.setLineWidth(0.7);
+  doc.line(MARGIN, 78, MARGIN + 36, 78);
 
-  // Title
-  doc.setFont("helvetica", "bold");
-  ink(doc, IVORY);
-  doc.setFontSize(68);
-  doc.text("Precision", MARGIN, 100);
-  doc.text("Surveying.", MARGIN, 126);
+  font(doc, 54, "bold", IVORY);
+  doc.text("Precision", MARGIN, 99);
+  doc.text("Surveying.", MARGIN, 121);
   ink(doc, GOLD);
-  doc.text("Smarter", MARGIN, 152);
-  doc.text("Mapping.", MARGIN, 178);
+  doc.text("Smarter", MARGIN, 145);
+  doc.text("Mapping.", MARGIN, 167);
 
-  bodyText(
+  textBlock(
     doc,
-    "World-class geospatial, surveying and engineering solutions delivered with African expertise — accurate data that powers better decisions.",
+    "World-class geospatial, surveying and engineering solutions delivered with African expertise - accurate data that powers better decisions.",
     MARGIN,
-    200,
+    188,
     110,
-    16,
+    14,
     FOREST_300,
   );
 
-  // Badges
-  const badges = ["EST. 2012", "ISO CERTIFIED", "RTK GNSS", "UAV MAPPING"];
-  let bx = MARGIN;
-  for (const b of badges) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    const w = doc.getTextWidth(b) + 18;
-    stroke(doc, FOREST_500);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(bx, 228, w, 14, 7, 7);
-    ink(doc, FOREST_100);
-    doc.text(b, bx + 9, 238);
-    bx += w + 7;
-  }
-
-  // Hero image band (pushed down to fit larger title)
-  if (hero) {
-    try {
-      doc.addImage(hero, "JPEG", MARGIN, 252, CONTENT_W, 32);
-    } catch {
-      /* image optional */
-    }
-  } else {
+  // Bottom credentials panel (full width, no photo).
+  const bottomY = 216;
+  fill(doc, FOREST_900);
+  doc.roundedRect(MARGIN, bottomY, CONTENT_W, 50, 3, 3, "F");
+  const pillW = (CONTENT_W - 18) / 2;
+  ["AUTHORIZED GREENVALLEY DISTRIBUTOR", "RTK GNSS", "UAV MAPPING", "SLAM LiDAR"].forEach((b, i) => {
+    const px = MARGIN + 6 + (i % 2) * (pillW + 6);
+    const py = bottomY + 8 + Math.floor(i / 2) * 17;
     fill(doc, FOREST_800);
-    doc.rect(MARGIN, 252, CONTENT_W, 32, "F");
-  }
-
-  // Bottom meta
-  stroke(doc, GOLD);
-  doc.setLineWidth(0.6);
-  doc.line(MARGIN, 270, PAGE_W - MARGIN, 270);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  ink(doc, FOREST_300);
-  doc.text(COMPANY.coordinates, MARGIN, 282);
-  doc.text(COMPANY.location.toUpperCase(), MARGIN, 290);
+    doc.roundedRect(px, py, pillW, 11, 5.5, 5.5, "F");
+    font(doc, 8.2, "bold", FOREST_100);
+    const lines = doc.splitTextToSize(b, pillW - 14) as string[];
+    doc.text(lines[0], px + 7, py + 7.4);
+  });
+  font(doc, 9.5, "normal", FOREST_300);
+  doc.text(COMPANY.coordinates, MARGIN, 274);
   const right = `${COMPANY.email}  ·  ${COMPANY.website}`;
-  doc.text(right, PAGE_W - MARGIN - doc.getTextWidth(right), 286);
-  ink(doc, GOLD);
-  doc.setFontSize(12);
-  const yr = `${new Date().getFullYear()} EDITION`;
-  doc.text(yr, PAGE_W - MARGIN - doc.getTextWidth(yr), 264);
+  doc.text(right, PAGE_W - MARGIN - doc.getTextWidth(right), 274);
+  finishPage(doc, 1, "dark");
 }
 
 function aboutPage(doc: jsPDF, img: string | null) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "About Us", "Built on precision.\nDelivered with care.", 40);
-
-  const intro =
-    "Landgrid Uganda Limited is a leading geospatial, surveying and engineering firm headquartered in Kampala, Uganda. Since 2012 we have combined African expertise with world-class technology to deliver data that stands up to the most demanding international standards — serving government agencies, engineers, developers and land owners across 62+ districts.";
-  const lines = bodyText(doc, intro, MARGIN, y + 10, CONTENT_W * 0.56, 14);
-  let y2 = y + 10 + lines.length * 7 + 10;
-
-  const intro2 =
-    "From single parcel boundary surveys to national infrastructure corridors, our registered surveyors, GIS specialists and engineers deliver sub-centimetre accuracy with rigorous quality control — on time, every time.";
-  const l2 = bodyText(doc, intro2, MARGIN, y2, CONTENT_W * 0.56, 14);
-  y2 += l2.length * 7 + 4;
-
-  // Image right
-  const imgX = MARGIN + CONTENT_W * 0.6;
-  const imgW = CONTENT_W * 0.4;
-  if (img) {
-    try {
-      doc.addImage(img, "JPEG", imgX, y + 4, imgW, 84);
-    } catch { /* optional */ }
-  } else {
-    fill(doc, FOREST_800);
-    doc.rect(imgX, y + 4, imgW, 84, "F");
-  }
-  fill(doc, GOLD);
-  doc.rect(imgX, y + 90, 34, 2.2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  ink(doc, FOREST_700);
-  doc.text("FIELD OPERATIONS — WESTERN UGANDA", imgX, y + 100);
-
-  // Mission / Vision cards
-  y2 = y2 + 28;
-  const cardW = (CONTENT_W - 8) / 2;
-  const cards = [
-    {
-      t: "OUR MISSION",
-      d: "To empower confident land and infrastructure decisions with precise, accessible and timely geospatial data.",
-    },
-    {
-      t: "OUR VISION",
-      d: "To be East Africa's most trusted geospatial partner — mapping the future of a developing continent.",
-    },
-  ];
-  cards.forEach((c, i) => {
-    const x = MARGIN + i * (cardW + 8);
-    fill(doc, i === 0 ? FOREST_900 : FOREST_800);
-    doc.roundedRect(x, y2, cardW, 56, 3, 3, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    ink(doc, GOLD);
-    doc.text(c.t, x + 12, y2 + 16);
-    bodyText(doc, c.d, x + 12, y2 + 28, cardW - 24, 13, FOREST_100);
-  });
-
-  // Stats band
-  y2 += 72;
-  fill(doc, FOREST_950);
-  doc.roundedRect(MARGIN, y2, CONTENT_W, 50, 3, 3, "F");
-  const cols = STATS.length;
-  const cw = CONTENT_W / cols;
-  STATS.forEach((s, i) => {
-    const cx = MARGIN + i * cw + cw / 2;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(28);
-    ink(doc, GOLD);
-    const v = `${s.value}${s.suffix}`;
-    doc.text(v, cx - doc.getTextWidth(v) / 2, y2 + 22);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    ink(doc, FOREST_300);
-    const l = s.label.toUpperCase();
-    doc.text(l, cx - doc.getTextWidth(l) / 2, y2 + 37);
-  });
-
-  // Legal + registration note
-  y2 += 64;
-  stroke(doc, FOREST_300);
-  doc.setLineWidth(0.4);
-  doc.line(MARGIN, y2, PAGE_W - MARGIN, y2);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  ink(doc, FOREST_700);
-  doc.text("REGISTRATIONS & MEMBERSHIPS", MARGIN, y2 + 12);
-  bodyText(
+  startPage(doc, 2);
+  let y = sectionHeader(doc, "About Us", "Built on precision. Delivered with care.");
+  const leftW = 100;
+  y = textBlock(
     doc,
-    "Registered surveyors with the Surveyors Registration Board (SRB) Uganda  ·  Member, Institution of Surveyors of Uganda (ISU)  ·  IFC-aligned land acquisition practice  ·  ISO 9001:2015 quality management certified.",
+    "Landgrid Uganda Limited is a leading geospatial, surveying and engineering firm headquartered in Kampala, Uganda. Since 2012 we have combined African expertise with world-class technology to deliver data that stands up to demanding standards.",
     MARGIN,
-    y2 + 24,
-    CONTENT_W,
+    y + 5,
+    leftW,
     13,
   );
-  pageFooter(doc, 2);
-}
-
-function servicesPage(doc: jsPDF) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "Our Services", "End-to-end geospatial solutions,\nengineered for precision.", 40);
-  y += 8;
-
-  const cardW = (CONTENT_W - 8) / 2;
-  const cardH = 58;
-  SERVICES.forEach((s, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const x = MARGIN + col * (cardW + 8);
-    const cy = y + row * (cardH + 5);
-
-    fill(doc, [255, 255, 255]);
-    doc.roundedRect(x, cy, cardW, cardH, 2.6, 2.6, "F");
-    stroke(doc, [225, 224, 214]);
-    doc.setLineWidth(0.25);
-    doc.roundedRect(x, cy, cardW, cardH, 2.6, 2.6);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    ink(doc, [214, 212, 198]);
-    doc.text(s.index, x + cardW - doc.getTextWidth(s.index) - 9, cy + 14);
-
-    fill(doc, GOLD);
-    doc.rect(x + 9, cy + 8, 13, 1.8, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    ink(doc, FOREST_900);
-    const titleLines = doc.splitTextToSize(s.title, cardW - 36);
-    doc.text(titleLines[0], x + 9, cy + 20);
-
-    const dl = bodyText(doc, s.description, x + 9, cy + 30, cardW - 18, 10.5, [80, 88, 83]);
-    const ty = cy + 32 + dl.length * 5;
-    let cx = x + 9;
-    for (const t of s.tags) cx = chip(doc, t, cx, Math.min(ty, cy + cardH - 12));
-  });
-  pageFooter(doc, 3);
-}
-
-function whyPage(doc: jsPDF, corsImg: string | null) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "Why Landgrid", "Six reasons industry\nleaders choose us.", 40);
-  y += 10;
-
-  const cardW = (CONTENT_W - 8) / 3;
-  const cardH = 62;
-  VALUES.forEach((v, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = MARGIN + col * (cardW + 4);
-    const cy = y + row * (cardH + 8);
-    fill(doc, FOREST_900);
-    doc.roundedRect(x, cy, cardW, cardH, 3, 3, "F");
-    fill(doc, GOLD);
-    doc.circle(x + 14, cy + 16, 3.8, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    ink(doc, IVORY);
-    const tl = doc.splitTextToSize(v.title, cardW - 32);
-    doc.text(tl[0], x + 26, cy + 18);
-    bodyText(doc, v.text, x + 10, cy + 30, cardW - 20, 11, FOREST_300);
-  });
-
-  // CORS band
-  y += cardH * 2 + 24;
-  const bandH = 96;
-  fill(doc, FOREST_950);
-  doc.roundedRect(MARGIN, y, CONTENT_W, bandH, 3, 3, "F");
-  // Coverage rings
-  const rcx = MARGIN + 48;
-  const rcy = y + bandH / 2;
-  stroke(doc, FOREST_700);
-  doc.setLineWidth(0.5);
-  doc.circle(rcx, rcy, 34);
-  stroke(doc, GOLD);
-  doc.circle(rcx, rcy, 22);
-  stroke(doc, FOREST_500);
-  doc.circle(rcx, rcy, 11);
-  fill(doc, GOLD);
-  doc.circle(rcx, rcy, 2.8, "F");
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "bold");
-  ink(doc, FOREST_300);
-  nodes(doc, rcx, rcy);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  ink(doc, GOLD);
-  doc.text("N A T I O N W I D E   C O R S   N E T W O R K", MARGIN + 104, y + 20);
-  doc.setFontSize(26);
-  ink(doc, IVORY);
-  doc.text("18 reference stations.", MARGIN + 104, y + 36);
-  doc.text("80% coverage.", MARGIN + 104, y + 50);
-  bodyText(
+  y = textBlock(
     doc,
-    "Our proprietary network of Continuously Operating Reference Stations streams real-time RTK corrections across Uganda — enabling centimetre-grade positioning without a local base station.",
-    MARGIN + 104,
-    y + 62,
-    CONTENT_W - 118,
-    12.5,
+    "From single parcel boundary surveys to national infrastructure corridors, our registered surveyors, GIS specialists and engineers deliver sub-centimetre accuracy with rigorous quality control.",
+    MARGIN,
+    y + 8,
+    leftW,
+    13,
+  );
+  addImage(doc, img, 124, 55, 66, 80);
+  font(doc, 9.5, "bold", FOREST_700);
+  doc.text("FIELD OPERATIONS - UGANDA", 124, 145);
+
+  const cardY = 168;
+  card(doc, MARGIN, cardY, 86, 46, true);
+  card(doc, MARGIN + 92, cardY, 86, 46, true);
+  font(doc, 13, "bold", GOLD);
+  doc.text("OUR MISSION", MARGIN + 8, cardY + 13);
+  textBlock(doc, "To empower confident land and infrastructure decisions with precise, accessible and timely geospatial data.", MARGIN + 8, cardY + 24, 70, 10.5, FOREST_100);
+  doc.text("OUR VISION", MARGIN + 100, cardY + 13);
+  textBlock(doc, "To be East Africa's most trusted geospatial partner, mapping the future of a developing continent.", MARGIN + 100, cardY + 24, 70, 10.5, FOREST_100);
+
+  fill(doc, FOREST_950);
+  doc.roundedRect(MARGIN, 228, CONTENT_W, 34, 3, 3, "F");
+  const cw = CONTENT_W / STATS.length;
+  STATS.forEach((s, i) => {
+    const cx = MARGIN + i * cw + cw / 2;
+    font(doc, 19, "bold", GOLD);
+    const value = `${s.value}${s.suffix}`;
+    doc.text(value, cx - doc.getTextWidth(value) / 2, 242);
+    font(doc, 7.8, "normal", FOREST_300);
+    const label = s.label.toUpperCase();
+    doc.text(label, cx - doc.getTextWidth(label) / 2, 253);
+  });
+  finishPage(doc, 2);
+}
+
+function servicesPage(doc: jsPDF, pageNum: number, items: typeof SERVICES, titleSuffix: string) {
+  startPage(doc, pageNum);
+  let y = sectionHeader(doc, "Our Services", `End-to-end geospatial solutions ${titleSuffix}`);
+  const cardW = (CONTENT_W - 8) / 2;
+  const cardH = 78;
+  let cursorY = y + 8;
+  let col = 0;
+  items.forEach((s) => {
+    if (col === 0) cursorY = ensureSpace(doc, cursorY, cardH);
+    const x = MARGIN + col * (cardW + 8);
+    const cy = cursorY;
+    card(doc, x, cy, cardW, cardH);
+    font(doc, 21, "bold", [214, 212, 198]);
+    doc.text(s.index, x + cardW - doc.getTextWidth(s.index) - 8, cy + 15);
+    fill(doc, GOLD);
+    doc.rect(x + 8, cy + 8, 12, 1.5, "F");
+    font(doc, 14, "bold", FOREST_900);
+    const tl = doc.splitTextToSize(s.title, cardW - 24) as string[];
+    doc.text(tl, x + 8, cy + 21);
+    textBlock(doc, s.description, x + 8, cy + 38, cardW - 16, 10.3, [75, 84, 79]);
+    let cx = x + 8;
+    s.tags.slice(0, 3).forEach((t) => {
+      if (cx < x + cardW - 26) cx = chip(doc, t, cx, cy + cardH - 13);
+    });
+    if (col === 1) {
+      col = 0;
+      cursorY += cardH + 10;
+    } else {
+      col = 1;
+    }
+  });
+  finishPage(doc, pageNum);
+}
+
+function whyPage(doc: jsPDF) {
+  startPage(doc, 5);
+  let y = sectionHeader(doc, "Why Landgrid", "Six reasons industry leaders choose us.");
+  const w = (CONTENT_W - 10) / 2;
+  const h = 50;
+  let cursorY = y + 8;
+  let col = 0;
+  VALUES.forEach((v) => {
+    if (col === 0) cursorY = ensureSpace(doc, cursorY, h);
+    const x = MARGIN + col * (w + 10);
+    const cy = cursorY;
+    card(doc, x, cy, w, h, true);
+    fill(doc, GOLD);
+    doc.circle(x + 12, cy + 13, 3.3, "F");
+    font(doc, 13, "bold", IVORY);
+    doc.text(v.title, x + 22, cy + 15);
+    textBlock(doc, v.text, x + 8, cy + 27, w - 16, 10.5, FOREST_300);
+    if (col === 1) {
+      col = 0;
+      cursorY += h + 8;
+    } else {
+      col = 1;
+    }
+  });
+  finishPage(doc, 5);
+}
+
+function corsPage(doc: jsPDF, corsImg: string | null, gvLogo: string | null) {
+  startPage(doc, 6, "dark");
+  drawOfficialGreenValleyLogo(doc, gvLogo, false);
+  let y = sectionHeader(doc, "Authorized GreenValley Distributor", "LiDAR products with local support.", 52, "dark");
+  addImage(doc, corsImg, MARGIN, y + 8, 82, 84, "contain");
+  textBlock(
+    doc,
+    "Landgrid Uganda Limited supplies GreenValley LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile laser scanning platforms and LiDAR360 software in Uganda. We provide local product guidance, deployment support and operator training.",
+    MARGIN + 94,
+    y + 16,
+    CONTENT_W - 98,
+    14,
     FOREST_100,
   );
-
-  if (corsImg) {
-    try {
-      doc.addImage(corsImg, "JPEG", MARGIN + 6, y + 6, 68, bandH - 12);
-    } catch { /* optional */ }
-  }
-  pageFooter(doc, 4);
+  const benefits = ["LiGrip handheld SLAM", "LiAir UAV LiDAR", "LiMobile MLS", "LiDAR360 software", "Operator training", "Local technical support"];
+  let by = y + 90;
+  benefits.forEach((b, i) => {
+    const x = MARGIN + (i % 2) * 86;
+    const cy = by + Math.floor(i / 2) * 20;
+    fill(doc, FOREST_900);
+    doc.roundedRect(x, cy, 80, 14, 3, 3, "F");
+    font(doc, 11, "bold", GOLD_LIGHT);
+    doc.text(b, x + 6, cy + 9.5);
+  });
+  const panelY = by + 62;
+  fill(doc, FOREST_900);
+  doc.roundedRect(MARGIN, panelY, CONTENT_W, 30, 3, 3, "F");
+  font(doc, 11, "bold", GOLD);
+  doc.text("PRODUCT SELECTION  ·  DEPLOYMENT  ·  TRAINING  ·  AFTER-SALES SUPPORT", MARGIN + 8, panelY + 12);
+  textBlock(doc, "Talk to our Kampala team for GreenValley product pricing, demonstrations and project deployment support across Uganda.", MARGIN + 8, panelY + 21, CONTENT_W - 16, 10.5, FOREST_100);
+  finishPage(doc, 6, "dark");
 }
 
-function nodes(doc: jsPDF, rcx: number, rcy: number) {
-  const pts: Array<[number, number]> = [
-    [rcx - 18, rcy - 15], [rcx + 12, rcy - 20], [rcx + 22, rcy + 5],
-    [rcx - 12, rcy + 20], [rcx + 4, rcy + 10], [rcx - 22, rcy + 5],
-  ];
-  fill(doc, GOLD_LIGHT);
-  for (const [px, py] of pts) doc.circle(px, py, 1.3, "F");
-}
-
-function technologyPage(doc: jsPDF, receiver: string | null) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "Technology Spotlight", "LiBase2 RTK GNSS\nSystem", 40);
-  y += 2;
-
-  // Intro left
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  ink(doc, FOREST_500);
-  doc.text(LIBASE2.subtitle.toUpperCase(), MARGIN, y + 10);
-  const introLines = bodyText(doc, LIBASE2.intro, MARGIN, y + 22, CONTENT_W * 0.55, 14);
-
-  // Product image right
-  const imgX = MARGIN + CONTENT_W * 0.6;
-  const imgW = CONTENT_W * 0.4;
-  fill(doc, FOREST_950);
-  doc.roundedRect(imgX, y + 2, imgW, 90, 2.4, 2.4, "F");
-  if (receiver) {
-    try {
-      doc.addImage(receiver, "JPEG", imgX, y + 2, imgW, 90);
-    } catch { /* optional */ }
-  }
-
-  // Features
-  let fy = y + 22 + Math.max(introLines.length * 7, 60) + 10;
-  LIBASE2.features.forEach((f) => {
+function libaseOverviewPage(doc: jsPDF, receiver: string | null) {
+  startPage(doc, 7);
+  let y = sectionHeader(doc, "Technology Spotlight", "LiBase2 RTK GNSS System");
+  addImage(doc, receiver, 116, y, 76, 90, "contain");
+  textBlock(doc, LIBASE2.subtitle.toUpperCase(), MARGIN, y + 4, 96, 11, FOREST_500, "bold");
+  y = textBlock(doc, LIBASE2.intro, MARGIN, y + 14, 96, 11.5);
+  y = Math.max(y + 8, y + 0);
+  y = Math.max(y, 162);
+  LIBASE2.features.slice(0, 4).forEach((f) => {
     fill(doc, GOLD);
-    doc.circle(MARGIN + 3, fy - 2, 1.6, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    ink(doc, FOREST_900);
-    doc.text(f.title, MARGIN + 12, fy);
-    const fl = bodyText(doc, f.text, MARGIN + 12, fy + 7, CONTENT_W * 0.52, 11, [80, 88, 83]);
-    fy += 8 + fl.length * 5.4 + 8;
+    doc.circle(MARGIN + 3, y - 2, 1.5, "F");
+    font(doc, 13, "bold", FOREST_900);
+    const titleLines = doc.splitTextToSize(f.title, CONTENT_W - 14) as string[];
+    titleLines.forEach((line, i) => doc.text(line, MARGIN + 10, y + i * 6));
+    y = textBlock(doc, f.text, MARGIN + 10, y + titleLines.length * 6 + 1, CONTENT_W - 10, 10, [75, 84, 79]) + 4;
+  });
+  finishPage(doc, 7);
+}
+
+function libaseSpecsPage(doc: jsPDF) {
+  startPage(doc, 8);
+  let y = sectionHeader(doc, "Technical Specifications", "LiBase2 RTK field performance.");
+  y += 4;
+  y = drawSpecTable(doc, LIBASE2.specs, MARGIN, y, CONTENT_W, 12.5) + 14;
+  font(doc, 13, "bold", GOLD);
+  doc.text("RECOMMENDED INDUSTRIES", MARGIN, y);
+  textBlock(doc, LIBASE2.industries.join("  ·  "), MARGIN, y + 11, CONTENT_W, 13, FOREST_700, "bold");
+  finishPage(doc, 8);
+}
+
+function greenValleyCatalogPage(
+  doc: jsPDF,
+  pageNum: number,
+  products: typeof GREENVALLEY_PRODUCTS,
+  images: (string | null)[],
+  gvLogo: string | null,
+) {
+  startPage(doc, pageNum);
+  drawOfficialGreenValleyLogo(doc, gvLogo, true);
+  let y = sectionHeader(
+    doc,
+    "Authorized GreenValley Distributor",
+    `GreenValley product catalogue, part ${pageNum - 8}.`,
+  );
+  y += 6;
+
+  const cardH = 84;
+  let cursorY = y;
+  products.forEach((product, i) => {
+    cursorY = ensureSpace(doc, cursorY, cardH);
+    const x = MARGIN;
+    const cy = cursorY;
+    card(doc, x, cy, CONTENT_W, cardH, false, false);
+    addImage(doc, images[i] || null, x + 4, cy + 4, 80, cardH - 8, "contain");
+
+    const tx = x + 88;
+    font(doc, 9, "bold", GOLD);
+    doc.text(product.category.toUpperCase(), tx, cy + 13);
+    const title = doc.splitTextToSize(product.name, CONTENT_W - 98) as string[];
+    font(doc, 16, "bold", FOREST_900);
+    title.forEach((line, li) => doc.text(line, tx, cy + 24 + li * 7));
+    textBlock(doc, product.tagline, tx, cy + 36, CONTENT_W - 100, 10, [75, 84, 79]);
+
+    const specs = product.technicalSpecs.slice(0, 6);
+    const specY = cy + 50;
+    specs.forEach((spec, si) => {
+      const sx = tx + (si % 2) * 43;
+      const sy = specY + Math.floor(si / 2) * 11;
+      font(doc, 7.2, "normal", MUTED);
+      doc.text(spec.label, sx, sy);
+      font(doc, 7.6, "bold", FOREST_900);
+      const wrapped = doc.splitTextToSize(spec.value, 38) as string[];
+      doc.text(wrapped[0], sx, sy + 5.2);
+    });
+    cursorY += cardH + 12;
   });
 
-  // Spec table
-  const tx = MARGIN + CONTENT_W * 0.6;
-  const tw = CONTENT_W * 0.4;
-  let ty = y + 100;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  ink(doc, FOREST_700);
-  doc.text("TECHNICAL SPECIFICATIONS", tx, ty);
-  ty += 7;
-  LIBASE2.specs.forEach((s, i) => {
-    fill(doc, i % 2 === 0 ? FOREST_100 : IVORY);
-    doc.rect(tx, ty, tw, 11.5, "F");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(11);
-    ink(doc, [90, 96, 92]);
-    doc.text(s.label, tx + 5, ty + 8);
-    doc.setFont("helvetica", "bold");
-    ink(doc, FOREST_900);
-    doc.text(s.value, tx + tw - 5 - doc.getTextWidth(s.value), ty + 8);
-    ty += 11.5;
+  finishPage(doc, pageNum);
+}
+
+function greenValleySoftwarePage(doc: jsPDF, pageNum: number, gvLogo: string | null) {
+  startPage(doc, pageNum);
+  drawOfficialGreenValleyLogo(doc, gvLogo, true);
+  let y = sectionHeader(doc, "GreenValley Software", "Processing, extraction and analysis platforms.");
+  y += 8;
+
+  GREENVALLEY_SOFTWARE.forEach((item, i) => {
+    const cy = y + i * 40;
+    card(doc, MARGIN, cy, CONTENT_W, 32, true);
+    font(doc, 15, "bold", GOLD);
+    doc.text(item.name, MARGIN + 10, cy + 12);
+    textBlock(doc, item.tagline, MARGIN + 10, cy + 22, CONTENT_W - 20, 11, FOREST_100);
   });
 
-  // Industries
-  ty += 8;
-  const ind = `TRUSTED ACROSS:  ${LIBASE2.industries.map((s) => s.toUpperCase()).join("  ·  ")}`;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  ink(doc, GOLD);
-  doc.text(ind, MARGIN, PAGE_H - 30);
-  pageFooter(doc, 5);
+  const ay = y + GREENVALLEY_SOFTWARE.length * 40 + 8;
+  card(doc, MARGIN, ay, CONTENT_W, 40);
+  font(doc, 12, "bold", GOLD);
+  doc.text("RECOMMENDED APPLICATIONS", MARGIN + 10, ay + 13);
+  let cx = MARGIN + 10;
+  let cy = ay + 21;
+  GREENVALLEY_APPLICATIONS.forEach((app) => {
+    cx = chip(doc, app, cx, cy);
+    if (cx > PAGE_W - 55) {
+      cx = MARGIN + 10;
+      cy += 11;
+    }
+  });
+
+  finishPage(doc, pageNum);
+}
+
+function ligripOverviewPage(doc: jsPDF, pageNum: number, product: typeof LIGRIP_O2_LITE, img: string | null) {
+  startPage(doc, pageNum);
+  let y = sectionHeader(doc, "LiGrip Series", `${product.name}: ${product.subtitle}`);
+  fill(doc, FOREST_950);
+  addImage(doc, img, MARGIN, y + 2, CONTENT_W, 70, "contain");
+  y = textBlock(doc, product.intro, MARGIN, y + 78, CONTENT_W, 11);
+  y += 8;
+  product.features.slice(0, 3).forEach((f) => {
+    fill(doc, GOLD);
+    doc.circle(MARGIN + 3, y - 2, 1.4, "F");
+    font(doc, 13, "bold", FOREST_900);
+    const titleLines = doc.splitTextToSize(f.title, CONTENT_W - 14) as string[];
+    titleLines.forEach((line, i) => doc.text(line, MARGIN + 10, y + i * 6));
+    y = textBlock(doc, f.text, MARGIN + 10, y + titleLines.length * 6 + 1, CONTENT_W - 10, 10, [75, 84, 79]) + 4;
+  });
+  finishPage(doc, pageNum);
+}
+
+function ligripSpecsPage(doc: jsPDF, pageNum: number, product: typeof LIGRIP_O2_LITE) {
+  startPage(doc, pageNum);
+  let y = sectionHeader(doc, "Specifications", `${product.name} package and applications.`);
+  fill(doc, FOREST_100);
+  doc.roundedRect(MARGIN, y + 4, CONTENT_W, 28, 3, 3, "F");
+  font(doc, 11, "bold", FOREST_700);
+  doc.text("PACKAGE INCLUDES", MARGIN + 8, y + 15);
+  textBlock(doc, product.packageIncludes, MARGIN + 8, y + 24, CONTENT_W - 16, 11, INK);
+  y += 38;
+  y = drawSpecTable(doc, product.specs, MARGIN, y, CONTENT_W, 10.5) + 8;
+  y = ensureSpace(doc, y, 42);
+  font(doc, 12, "bold", GOLD);
+  doc.text("COLLECTION MODES", MARGIN, y);
+  y += 8;
+  let cx = MARGIN;
+  product.collectionModes.forEach((mode) => {
+    cx = chip(doc, mode, cx, y);
+    if (cx > PAGE_W - 60) {
+      cx = MARGIN;
+      y += 12;
+    }
+  });
+  y += 16;
+  y = ensureSpace(doc, y, 26);
+  font(doc, 12, "bold", GOLD);
+  doc.text("APPLICATION SCENARIOS", MARGIN, y);
+  textBlock(doc, product.applications.join("  ·  "), MARGIN, y + 10, CONTENT_W, 12, FOREST_700, "bold");
+  finishPage(doc, pageNum);
+}
+
+function ligripComparisonPage(doc: jsPDF) {
+  startPage(doc, 18);
+  let y = sectionHeader(doc, "Equipment Comparison", "LiGrip O2 Lite vs LiGrip O2.");
+  const rows: Array<[string, string, string]> = [
+    ["Weight", "1.3 kg", "2.2 kg"],
+    ["Absolute Accuracy", "< 3 cm", "< 3 cm"],
+    ["Repeatability", "-", "2 cm"],
+    ["LiDAR Scan Rate", "200,000 pts/s", "640,000 pts/s"],
+    ["Max Detection Range", "70 m", "300 m"],
+    ["Panoramic Camera", "12 MP x 2", "12 MP x 3"],
+    ["VSLAM Camera", "1.3 MP x 2", "1.3 MP x 2"],
+    ["FOV", "Standard", "280 x 360"],
+    ["Storage", "512 GB SSD", "512 GB SSD"],
+    ["Collection Modes", "4 modes", "6 modes"],
+  ];
+  const c1 = 54;
+  const c2 = (CONTENT_W - c1) / 2;
+  y += 8;
+  fill(doc, FOREST_950);
+  doc.roundedRect(MARGIN, y, CONTENT_W, 12, 2, 2, "F");
+  font(doc, 10.5, "bold", GOLD);
+  doc.text("SPECIFICATION", MARGIN + 5, y + 8.2);
+  font(doc, 10.5, "bold", IVORY);
+  doc.text("O2 Lite", MARGIN + c1 + c2 / 2 - 12, y + 8.2);
+  doc.text("O2", MARGIN + c1 + c2 + c2 / 2 - 5, y + 8.2);
+  y += 14;
+  rows.forEach((r, i) => {
+    fill(doc, i % 2 === 0 ? FOREST_100 : WHITE);
+    doc.rect(MARGIN, y, CONTENT_W, 10.5, "F");
+    font(doc, 10, "bold", FOREST_900);
+    doc.text(r[0], MARGIN + 5, y + 7.2);
+    font(doc, 10, "normal", INK);
+    doc.text(r[1], MARGIN + c1 + 8, y + 7.2);
+    doc.text(r[2], MARGIN + c1 + c2 + 8, y + 7.2);
+    y += 10.5;
+  });
+  y += 8;
+  y = ensureSpace(doc, y, 46);
+  card(doc, MARGIN, y, 86, 40, true);
+  card(doc, MARGIN + 92, y, 86, 40, true);
+  font(doc, 12.5, "bold", GOLD);
+  doc.text("O2 Lite best for", MARGIN + 8, y + 11);
+  textBlock(doc, "Compact all-scenario SLAM scanning for stockpiles, construction and real estate surveys.", MARGIN + 8, y + 21, 70, 10, FOREST_100);
+  doc.text("O2 best for", MARGIN + 100, y + 11);
+  textBlock(doc, "Flagship 300 m range scanning for utilities, tunnels, powerlines and topographic projects.", MARGIN + 100, y + 21, 70, 10, FOREST_100);
+  finishPage(doc, 18);
+}
+
+function trackingPage(doc: jsPDF) {
+  startPage(doc, 19);
+  let y = sectionHeader(doc, "GPS Car Tracking Services", "Real-time 24/7 vehicle and asset tracking.");
+  textBlock(doc, GPS_TRACKING.description, MARGIN, y + 4, CONTENT_W * 0.58, 11.5);
+  const sx = MARGIN + CONTENT_W * 0.62;
+  card(doc, sx, y + 4, CONTENT_W * 0.38, 84, true);
+  font(doc, 12, "bold", GOLD);
+  doc.text("TRACKING SERVICES", sx + 8, y + 18);
+  let sy = y + 31;
+  GPS_TRACKING.services.forEach((s) => {
+    font(doc, 10.5, "bold", FOREST_100);
+    doc.text(s, sx + 8, sy);
+    sy += 11;
+  });
+  y += 90;
+  GPS_TRACKING.features.forEach((f) => {
+    fill(doc, GOLD);
+    doc.circle(MARGIN + 3, y - 2, 1.5, "F");
+    font(doc, 14, "bold", FOREST_900);
+    const titleLines = doc.splitTextToSize(f.title, CONTENT_W - 14) as string[];
+    titleLines.forEach((line, i) => doc.text(line, MARGIN + 10, y + i * 6.5));
+    y = textBlock(doc, f.text, MARGIN + 10, y + titleLines.length * 6.5 + 1, CONTENT_W - 10, 10.5, INK) + 5;
+  });
+  finishPage(doc, 19);
 }
 
 function projectsPage(doc: jsPDF, imgs: (string | null)[]) {
-  fill(doc, FOREST_950);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, true);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  ink(doc, GOLD);
-  doc.text("F E A T U R E D   P R O J E C T S", MARGIN, 44);
-  doc.setFontSize(34);
-  ink(doc, IVORY);
-  doc.text("Work that shapes", MARGIN, 62);
-  doc.text("Uganda's future.", MARGIN, 78);
-
-  let y = 102;
-  const rowH = 82;
+  startPage(doc, 20, "dark");
+  let y = sectionHeader(doc, "Featured Projects", "Work that shapes Uganda's future.", 52, "dark");
   PROJECTS.forEach((p, i) => {
-    const img = imgs[i];
-    if (img) {
-      try {
-        doc.addImage(img, "JPEG", MARGIN, y, 80, rowH - 12);
-      } catch { /* optional */ }
-    } else {
-      fill(doc, FOREST_800);
-      doc.rect(MARGIN, y, 80, rowH - 12, "F");
-    }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    ink(doc, GOLD);
-    doc.text(`${p.category.toUpperCase()}  ·  ${p.year}`, MARGIN + 94, y + 10);
-    doc.setFontSize(18);
-    ink(doc, IVORY);
-    doc.text(p.title, MARGIN + 94, y + 24);
-    bodyText(doc, p.description, MARGIN + 94, y + 36, CONTENT_W - 100, 12, FOREST_300);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    ink(doc, FOREST_500);
-    const meta1 = "LOCATION";
-    const meta2 = "SCALE";
-    const by = y + rowH - 16;
-    doc.text(meta1, MARGIN + 94, by);
-    doc.text(meta2, MARGIN + 160, by);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    ink(doc, IVORY);
-    doc.text(p.location, MARGIN + 94, by + 7);
-    doc.text(p.area, MARGIN + 160, by + 7);
-
-    if (i < PROJECTS.length - 1) {
-      stroke(doc, FOREST_800);
-      doc.setLineWidth(0.4);
-      doc.line(MARGIN, y + rowH - 1, PAGE_W - MARGIN, y + rowH - 1);
-    }
-    y += rowH + 6;
+    y = ensureSpace(doc, y, 60);
+    addImage(doc, imgs[i], MARGIN, y + 4, 66, 38);
+    font(doc, 10, "bold", GOLD);
+    const metaLines = doc.splitTextToSize(`${p.category.toUpperCase()} · ${p.year}`, CONTENT_W - 84) as string[];
+    metaLines.forEach((line, li) => doc.text(line, MARGIN + 76, y + 10 + li * 5));
+    font(doc, 14, "bold", IVORY);
+    const titleLines = doc.splitTextToSize(p.title, CONTENT_W - 84) as string[];
+    titleLines.forEach((line, li) => doc.text(line, MARGIN + 76, y + 21 + li * 6));
+    const descY = y + 23 + titleLines.length * 6;
+    textBlock(doc, p.description, MARGIN + 76, descY, CONTENT_W - 80, 10.5, FOREST_300);
+    font(doc, 9, "bold", FOREST_300);
+    const loc = doc.splitTextToSize(`${p.location}  ·  ${p.area}`, CONTENT_W - 84) as string[];
+    doc.text(loc[0], MARGIN + 76, y + 52);
+    y += 60;
   });
-
-  // Note
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  ink(doc, FOREST_300);
-  doc.text(
-    "850+ completed projects span government, energy, transport, agriculture and private development across Uganda and East Africa.",
-    MARGIN,
-    y + 8,
-  );
-  stroke(doc, GOLD);
-  doc.setLineWidth(0.4);
-  doc.line(MARGIN, PAGE_H - 18, PAGE_W - MARGIN, PAGE_H - 18);
-  doc.setFontSize(11);
-  ink(doc, FOREST_300);
-  doc.text(`Landgrid Uganda Limited — Company Profile ${new Date().getFullYear()}`, MARGIN, PAGE_H - 10);
-  ink(doc, GOLD);
-  doc.text("11", PAGE_W - MARGIN - doc.getTextWidth("11"), PAGE_H - 10);
+  y = ensureSpace(doc, y, 24);
+  textBlock(doc, "850+ completed projects span government, energy, transport, agriculture and private development across Uganda and East Africa.", MARGIN, y + 4, CONTENT_W, 12, FOREST_300, "normal", true);
+  finishPage(doc, 20, "dark");
 }
 
 function processPage(doc: jsPDF) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "Our Process", "A proven methodology,\nstart to finish.", 40);
-  y += 4;
-
-  const cardW = (CONTENT_W - 12) / 4;
+  startPage(doc, 21);
+  let y = sectionHeader(doc, "Our Process", "A proven methodology, start to finish.");
+  const w = (CONTENT_W - 18) / 4;
   PROCESS.forEach((p, i) => {
-    const x = MARGIN + i * (cardW + 4);
-    fill(doc, [255, 255, 255]);
-    doc.roundedRect(x, y, cardW, 80, 3, 3, "F");
-    stroke(doc, [225, 224, 214]);
-    doc.setLineWidth(0.3);
-    doc.roundedRect(x, y, cardW, 80, 3, 3);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(30);
-    ink(doc, GOLD);
-    doc.text(p.step, x + 8, y + 22);
-    doc.setFontSize(14);
-    ink(doc, FOREST_900);
-    doc.text(p.title, x + 8, y + 38);
-    bodyText(doc, p.text, x + 8, y + 48, cardW - 16, 11, [80, 88, 83]);
-    if (i < 3) {
-      stroke(doc, GOLD);
-      doc.setLineWidth(0.8);
-      doc.line(x + cardW + 1, y + 42, x + cardW + 3, y + 42);
-    }
+    const x = MARGIN + i * (w + 6);
+    const cy = y + 6;
+    card(doc, x, cy, w, 66);
+    font(doc, 20, "bold", GOLD);
+    doc.text(p.step, x + 7, cy + 15);
+    font(doc, 12, "bold", FOREST_900);
+    doc.text(p.title, x + 7, cy + 27);
+    textBlock(doc, p.text, x + 7, cy + 36, w - 13, 9.6, INK);
   });
-
-  // Quality
-  y += 96;
-  fill(doc, FOREST_900);
-  doc.roundedRect(MARGIN, y, CONTENT_W, 62, 3, 3, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  ink(doc, GOLD);
-  doc.text("Q U A L I T Y   A S S U R A N C E", MARGIN + 12, y + 16);
-  bodyText(
-    doc,
-    "Every deliverable passes a three-tier review: field QA, independent office check and professional sign-off by a registered surveyor. Deliverables comply with UTM Zone 35/36N (Arc 1960 / ITRF2014) national referencing standards and client-specific cadastral formats.",
-    MARGIN + 12,
-    y + 30,
-    CONTENT_W - 24,
-    12.5,
-    FOREST_100,
-  );
-
-  // Testimonial
-  y += 78;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  ink(doc, GOLD);
-  doc.text("C L I E N T   V O I C E S", MARGIN, y + 8);
-  doc.setFont("helvetica", "bolditalic");
-  doc.setFontSize(20);
-  ink(doc, FOREST_900);
-  const ql = doc.splitTextToSize(`"${TESTIMONIAL.quote}"`, CONTENT_W);
-  doc.text(ql, MARGIN, y + 26);
-  const qy = y + 26 + ql.length * 9 + 8;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  ink(doc, FOREST_700);
-  doc.text(TESTIMONIAL.author, MARGIN, qy);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  ink(doc, MUTED);
-  doc.text(TESTIMONIAL.role, MARGIN, qy + 8);
-  pageFooter(doc, 12);
+  y += 84;
+  y = ensureSpace(doc, y, 48);
+  card(doc, MARGIN, y, CONTENT_W, 42, true);
+  font(doc, 12, "bold", GOLD);
+  doc.text("QUALITY ASSURANCE", MARGIN + 10, y + 13);
+  textBlock(doc, "Every deliverable passes a three-tier review: field QA, independent office check and professional sign-off by a registered surveyor.", MARGIN + 10, y + 24, CONTENT_W - 20, 11, FOREST_100);
+  y += 54;
+  y = ensureSpace(doc, y, 58);
+  font(doc, 12.5, "bold", GOLD);
+  doc.text("CLIENT VOICES", MARGIN, y);
+  const quoteEnd = textBlock(doc, `"${TESTIMONIAL.quote}"`, MARGIN, y + 12, CONTENT_W, 12.5, FOREST_900, "bolditalic", true);
+  const ay = quoteEnd + 5;
+  font(doc, 11.5, "bold", FOREST_700);
+  doc.text(TESTIMONIAL.author, MARGIN, ay);
+  const authorW = doc.getTextWidth(TESTIMONIAL.author);
+  font(doc, 10, "normal", MUTED);
+  doc.text(`— ${TESTIMONIAL.role}`, MARGIN + authorW + 3, ay);
+  finishPage(doc, 21);
 }
 
 function contactPage(doc: jsPDF) {
-  fill(doc, FOREST_950);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  stroke(doc, FOREST_800);
-  doc.setLineWidth(0.22);
-  for (let r = 20; r <= 130; r += 16) doc.circle(-20, PAGE_H - 30, r);
-
-  drawLogo(doc, MARGIN, MARGIN + 2);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  ink(doc, GOLD);
-  doc.text("L E T ' S   W O R K   T O G E T H E R", MARGIN, 70);
-  doc.setFontSize(34);
-  ink(doc, IVORY);
-  doc.text("Ready to map", MARGIN, 88);
-  ink(doc, GOLD);
-  doc.text("the future?", MARGIN, 104);
-
-  bodyText(
-    doc,
-    "Tell us about your parcel, corridor or city — our consultants respond to every inquiry within one business day.",
-    MARGIN,
-    122,
-    CONTENT_W * 0.7,
-    12,
-    FOREST_300,
-  );
-
-  // Contact grid
-  let y = 158;
+  startPage(doc, 22, "dark");
+  let y = sectionHeader(doc, "Let's Work Together", "Ready to map the future?", 64, "dark");
+  textBlock(doc, "Tell us about your parcel, corridor or city. Our consultants respond to every inquiry within one business day.", MARGIN, y + 6, CONTENT_W * 0.72, 11.5, FOREST_300);
+  y += 28;
   const rows: Array<[string, string]> = [
     ["HEAD OFFICE", COMPANY.address],
     ["TELEPHONE", `${COMPANY.phone}  ·  ${COMPANY.phoneMobile}`],
     ["EMAIL", COMPANY.email],
     ["WEB", `www.${COMPANY.website}`],
-    ["COORDINATES", `${COMPANY.coordinates} — Kampala`],
-    ["OFFICE HOURS", "Monday – Friday, 08:00 – 17:30 EAT"],
+    ["COORDINATES", `${COMPANY.coordinates} - Kampala`],
+    ["OFFICE HOURS", "Monday - Friday, 08:00 - 17:30 EAT"],
   ];
-  for (const [k, v] of rows) {
+  rows.forEach(([k, v]) => {
     stroke(doc, FOREST_800);
-    doc.setLineWidth(0.4);
     doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    ink(doc, GOLD);
-    doc.text(k, MARGIN, y + 14);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(15);
-    ink(doc, IVORY);
-    doc.text(v, MARGIN + 70, y + 14);
-    y += 24;
-  }
-  stroke(doc, FOREST_800);
-  doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-
-  // Closing band
+    font(doc, 8.5, "bold", GOLD);
+    doc.text(k, MARGIN, y + 10);
+    font(doc, 10.5, "normal", IVORY);
+    const valueLines = doc.splitTextToSize(v, PAGE_W - MARGIN - (MARGIN + 58)) as string[];
+    doc.text(valueLines[0], MARGIN + 58, y + 10);
+    y += 17;
+  });
+  y = ensureSpace(doc, y, 42);
   fill(doc, GOLD);
-  doc.roundedRect(MARGIN, y + 16, CONTENT_W, 44, 3, 3, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  ink(doc, FOREST_950);
-  doc.text("Precision Surveying. Smarter Mapping.", MARGIN + 12, y + 30);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(14);
-  const sub = "Serving Uganda & East Africa since 2012.";
-  doc.text(sub, MARGIN + 12, y + 44);
-
-  stroke(doc, GOLD);
-  doc.setLineWidth(0.4);
-  doc.line(MARGIN, PAGE_H - 18, PAGE_W - MARGIN, PAGE_H - 18);
-  doc.setFontSize(11);
-  doc.setFont("helvetica", "normal");
-  ink(doc, FOREST_300);
-  doc.text(`© ${new Date().getFullYear()} Landgrid Uganda Limited. All rights reserved.`, MARGIN, PAGE_H - 10);
-  ink(doc, GOLD);
-  doc.text("13", PAGE_W - MARGIN - doc.getTextWidth("13"), PAGE_H - 10);
+  doc.roundedRect(MARGIN, y + 12, CONTENT_W, 26, 3, 3, "F");
+  font(doc, 13, "bold", FOREST_950);
+  doc.text("Precision Surveying. Smarter Mapping.", MARGIN + 9, y + 24);
+  font(doc, 9.5, "normal", FOREST_950);
+  doc.text("Serving Uganda & East Africa since 2012.", MARGIN + 9, y + 34);
+  finishPage(doc, 22, "dark");
 }
 
-/* ---------- Equipment Pages ---------- */
-interface EquipmentProduct {
-  name: string;
-  subtitle: string;
-  sku: string;
-  intro: string;
-  packageIncludes: string;
-  specs: { label: string; value: string }[];
-  features: { title: string; text: string }[];
-  collectionModes: string[];
-  applications: string[];
-  image: string;
-}
-
-function equipmentProductPage(
-  doc: jsPDF,
-  product: EquipmentProduct,
-  productImg: string | null,
-  pageNum: number,
-  isFirst: boolean,
-) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  // Section header only on first equipment page
-  let y = 40;
-  if (isFirst) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    ink(doc, GOLD);
-    doc.text("E Q U I P M E N T   C A T A L O G   —   L I G R I P   S E R I E S", MARGIN, y);
-    doc.setFontSize(27);
-    ink(doc, FOREST_900);
-    doc.text("Handheld SLAM LiDAR", MARGIN, y + 12);
-    doc.text("Scanners", MARGIN, y + 22);
-    y += 34;
-  }
-
-  // Product name & subtitle
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  ink(doc, FOREST_500);
-  doc.text(product.subtitle.toUpperCase(), MARGIN, y);
-  doc.setFontSize(24);
-  ink(doc, FOREST_900);
-  doc.text(product.name, MARGIN, y + 11);
-
-  // Product image
-  const imgX = MARGIN + CONTENT_W * 0.6;
-  const imgW = CONTENT_W * 0.4;
-  const imgH = 70;
-  fill(doc, FOREST_950);
-  doc.roundedRect(imgX, y - 6, imgW, imgH, 2.4, 2.4, "F");
-  if (productImg) {
-    try {
-      doc.addImage(productImg, "JPEG", imgX, y - 6, imgW, imgH);
-    } catch { /* optional */ }
-  }
-
-  // SKU badge
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  ink(doc, MUTED);
-  doc.text(`SKU: ${product.sku}`, imgX, y + imgH - 2);
-
-  // Intro text
-  const introLines = bodyText(doc, product.intro, MARGIN, y + 18, CONTENT_W * 0.55, 10.5);
-  let fy = y + 18 + introLines.length * 5 + 5;
-
-  // Package includes box
-  fill(doc, FOREST_100);
-  doc.roundedRect(MARGIN, fy, CONTENT_W * 0.55, 18, 2, 2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  ink(doc, FOREST_700);
-  doc.text("PACKAGE INCLUDES", MARGIN + 5, fy + 6);
-  bodyText(doc, product.packageIncludes, MARGIN + 5, fy + 12, CONTENT_W * 0.52, 8.4, [60, 68, 63]);
-  fy += 24;
-
-  // Features
-  product.features.forEach((f) => {
-    fill(doc, GOLD);
-    doc.circle(MARGIN + 2.5, fy - 1.5, 1.2, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    ink(doc, FOREST_900);
-    doc.text(f.title, MARGIN + 8, fy);
-    const fl = bodyText(doc, f.text, MARGIN + 8, fy + 5.5, CONTENT_W * 0.5, 8.4, [80, 88, 83]);
-    fy += 7 + fl.length * 4 + 4;
-  });
-
-  // Spec table on right
-  let ty = y + imgH + 4;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  ink(doc, FOREST_700);
-  doc.text("SPECIFICATIONS", imgX, ty);
-  ty += 4;
-  product.specs.forEach((s, i) => {
-    fill(doc, i % 2 === 0 ? FOREST_100 : IVORY);
-    doc.rect(imgX, ty, imgW, 9, "F");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    ink(doc, [90, 96, 92]);
-    doc.text(s.label, imgX + 3, ty + 5.8);
-    doc.setFont("helvetica", "bold");
-    ink(doc, FOREST_900);
-    doc.text(s.value, imgX + imgW - 3 - doc.getTextWidth(s.value), ty + 5.8);
-    ty += 9;
-  });
-
-  // Collection modes
-  ty += 5;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  ink(doc, FOREST_700);
-  doc.text("COLLECTION MODES", imgX, ty);
-  ty += 5;
-  let cx = imgX;
-  product.collectionModes.forEach((m) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
-    const w = doc.getTextWidth(m) + 8;
-    if (cx + w > imgX + imgW) {
-      cx = imgX;
-      ty += 9;
-    }
-    fill(doc, FOREST_900);
-    doc.roundedRect(cx, ty, w, 7, 3.5, 3.5, "F");
-    ink(doc, FOREST_100);
-    doc.text(m, cx + 4, ty + 4.8);
-    cx += w + 3;
-  });
-
-  // Applications strip at bottom
-  const appY = PAGE_H - 34;
-  stroke(doc, FOREST_300);
-  doc.setLineWidth(0.3);
-  doc.line(MARGIN, appY, PAGE_W - MARGIN, appY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  ink(doc, GOLD);
-  doc.text("APPLICATION SCENARIOS", MARGIN, appY + 6);
-  const appStr = product.applications.join("  ·  ");
-  bodyText(doc, appStr, MARGIN, appY + 13, CONTENT_W, 8.4, [80, 88, 83]);
-
-  pageFooter(doc, pageNum);
-}
-
-function comparisonPage(doc: jsPDF, pageNum: number) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "Equipment Comparison", "LiGrip O2 Lite vs\nLiGrip O2 — at a glance.", 40);
-  y += 6;
-
-  // Comparison table
-  const colW1 = 50;
-  const colW2 = (CONTENT_W - colW1) / 2;
-  const rowH = 10.4;
-
-  // Header
-  fill(doc, FOREST_950);
-  doc.roundedRect(MARGIN, y, CONTENT_W, rowH + 3, 2, 2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  ink(doc, GOLD);
-  doc.text("SPECIFICATION", MARGIN + 5, y + 7.5);
-  ink(doc, IVORY);
-  const l1 = "LiGrip O2 Lite";
-  const l2 = "LiGrip O2";
-  doc.text(l1, MARGIN + colW1 + colW2 / 2 - doc.getTextWidth(l1) / 2, y + 7.5);
-  doc.text(l2, MARGIN + colW1 + colW2 + colW2 / 2 - doc.getTextWidth(l2) / 2, y + 7.5);
-  y += rowH + 3;
-
-  const compRows: Array<[string, string, string]> = [
-    ["Weight", "1.3 kg", "2.2 kg"],
-    ["Absolute Accuracy", "< 3 cm", "< 3 cm"],
-    ["Repeatability", "—", "2 cm"],
-    ["LiDAR Scan Rate", "200,000 pts/s", "640,000 pts/s"],
-    ["Max Detection Range", "70 m", "300 m"],
-    ["Panoramic Camera", "12 MP × 2", "12 MP × 3"],
-    ["VSLAM Camera", "1.3 MP × 2", "1.3 MP × 2"],
-    ["FOV", "Standard", "280° × 360°"],
-    ["Storage", "512 GB SSD", "512 GB SSD"],
-    ["Point Cloud Spacing", "—", "2 mm"],
-    ["Collection Modes", "4 modes", "6 modes (incl. Vehicle & UAV)"],
-    ["SLAM Modes", "MLF-SLAM, RTK-SLAM", "RTK / PPK / MLF / SLAM"],
-  ];
-
-  compRows.forEach((row, i) => {
-    fill(doc, i % 2 === 0 ? [240, 240, 235] : IVORY);
-    doc.rect(MARGIN, y, CONTENT_W, rowH, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    ink(doc, FOREST_900);
-    doc.text(row[0], MARGIN + 5, y + 6.8);
-    doc.setFont("helvetica", "normal");
-    ink(doc, [60, 68, 63]);
-    doc.text(row[1], MARGIN + colW1 + colW2 / 2 - doc.getTextWidth(row[1]) / 2, y + 6.8);
-    doc.text(row[2], MARGIN + colW1 + colW2 + colW2 / 2 - doc.getTextWidth(row[2]) / 2, y + 6.8);
-    y += rowH;
-  });
-
-  // Highlights
-  y += 12;
-  fill(doc, FOREST_950);
-  const hlH = 46;
-  doc.roundedRect(MARGIN, y, (CONTENT_W - 6) / 2, hlH, 2.4, 2.4, "F");
-  doc.roundedRect(MARGIN + (CONTENT_W - 6) / 2 + 6, y, (CONTENT_W - 6) / 2, hlH, 2.4, 2.4, "F");
-
-  const hlW = (CONTENT_W - 6) / 2;
-
-  // O2 Lite highlight
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  ink(doc, GOLD);
-  doc.text("LiGrip O2 Lite", MARGIN + 10, y + 11);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.5);
-  ink(doc, FOREST_300);
-  doc.text("BEST FOR", MARGIN + 10, y + 18);
-  bodyText(
-    doc,
-    "Compact all-scenario SLAM scanning. Ideal for forestry, stockpile measurement, construction surveying and real-estate in featureless environments.",
-    MARGIN + 10,
-    y + 25,
-    hlW - 20,
-    8.4,
-    FOREST_100,
-  );
-
-  // O2 highlight
-  const x2 = MARGIN + hlW + 6;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  ink(doc, GOLD);
-  doc.text("LiGrip O2", x2 + 10, y + 11);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.5);
-  ink(doc, FOREST_300);
-  doc.text("BEST FOR", x2 + 10, y + 18);
-  bodyText(
-    doc,
-    "Flagship 300 m-range scanning with 640K pts/s. Ideal for utility mapping, powerline inspection, tunnel surveying and large-scale topographic projects.",
-    x2 + 10,
-    y + 25,
-    hlW - 20,
-    8.4,
-    FOREST_100,
-  );
-
-  // Note
-  y += hlH + 12;
-  stroke(doc, FOREST_300);
-  doc.setLineWidth(0.3);
-  doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-  bodyText(
-    doc,
-    "Both products are deployed by Landgrid Uganda Limited on our surveying and mapping projects — delivering centimetre-level SLAM LiDAR data across all terrain types and environments.",
-    MARGIN,
-    y + 8,
-    CONTENT_W,
-    9.5,
-    [80, 88, 83],
-  );
-
-  pageFooter(doc, pageNum);
-}
-
-/* ---------- CHC GNSS Equipment Page ---------- */
-function gnssEquipmentPage(doc: jsPDF, pageNum: number) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "GNSS Equipment Sale & Rental", "CHC GNSS Receivers", 40);
-  y += 2;
-
-  bodyText(
-    doc,
-    "We offer a complete range of CHC GNSS receivers for sale and rental — from the flagship i90 IMU-RTK to the compact M6 — plus the HCE 320 rugged Android controller. Complete with after-sales support, calibration and operator training.",
-    MARGIN,
-    y,
-    CONTENT_W,
-    11,
-  );
-  y += 24;
-
-  // Receiver cards
-  const cardW = (CONTENT_W - 8) / 2;
-  const cardH = 56;
-  CHC_GNSS_RECEIVERS.forEach((rx, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const x = MARGIN + col * (cardW + 8);
-    const cy = y + row * (cardH + 6);
-
-    fill(doc, [255, 255, 255]);
-    doc.roundedRect(x, cy, cardW, cardH, 2.4, 2.4, "F");
-    stroke(doc, [225, 224, 214]);
-    doc.setLineWidth(0.25);
-    doc.roundedRect(x, cy, cardW, cardH, 2.4, 2.4);
-
-    // Model name
-    fill(doc, GOLD);
-    doc.rect(x + 7, cy + 7, 10, 1.4, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11.5);
-    ink(doc, FOREST_900);
-    doc.text(rx.model, x + 7, cy + 16);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    ink(doc, FOREST_500);
-    doc.text(rx.tagline.toUpperCase(), x + 7, cy + 22);
-
-    // Description
-    bodyText(doc, rx.description, x + 7, cy + 28, cardW - 14, 8.2, [80, 88, 83]);
-
-    // Top specs on right side
-    let sy = cy + 8;
-    rx.specs.slice(0, 3).forEach((s) => {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7);
-      ink(doc, [130, 136, 132]);
-      doc.text(s.label, x + cardW - 140, sy);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
-      ink(doc, FOREST_900);
-      doc.text(s.value, x + cardW - 8 - doc.getTextWidth(s.value), sy);
-      sy += 6;
-    });
-  });
-
-  // HCE 320 card at bottom
-  const ctrlY = y + Math.ceil(CHC_GNSS_RECEIVERS.length / 2) * (cardH + 6) + 4;
-  if (ctrlY < PAGE_H - 50) {
-    fill(doc, FOREST_900);
-    doc.roundedRect(MARGIN, ctrlY, CONTENT_W, 26, 2.4, 2.4, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10.5);
-    ink(doc, GOLD);
-    doc.text(HCE320_CONTROLLER.model, MARGIN + 8, ctrlY + 9);
-    bodyText(doc, HCE320_CONTROLLER.description, MARGIN + 8, ctrlY + 16, CONTENT_W - 16, 8.4, FOREST_100);
-  }
-
-  pageFooter(doc, pageNum);
-}
-
-/* ---------- GPS Tracking Page ---------- */
-function gpsTrackingPage(doc: jsPDF, pageNum: number) {
-  fill(doc, IVORY);
-  doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  drawLogo(doc, MARGIN, MARGIN - 2, false);
-
-  let y = sectionHeader(doc, "GPS Car Tracking Services", "Real-time 24/7 vehicle\n& asset tracking.", 40);
-  y += 6;
-
-  bodyText(doc, GPS_TRACKING.description, MARGIN, y, CONTENT_W * 0.6, 11);
-  y += 36;
-
-  // Features
-  GPS_TRACKING.features.forEach((f) => {
-    const x = MARGIN;
-    fill(doc, GOLD);
-    doc.circle(x + 2.5, y - 1.5, 1.2, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10.5);
-    ink(doc, FOREST_900);
-    doc.text(f.title, x + 9, y);
-    const fl = bodyText(doc, f.text, x + 9, y + 5.5, CONTENT_W * 0.55, 8.4, [80, 88, 83]);
-    y += 7 + fl.length * 4 + 5;
-  });
-
-  // Services grid on right
-  const sx = MARGIN + CONTENT_W * 0.6;
-  const sw = CONTENT_W * 0.4;
-  let sy = 78;
-  fill(doc, FOREST_950);
-  doc.roundedRect(sx, sy, sw, 98, 2.4, 2.4, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  ink(doc, GOLD);
-  doc.text("TRACKING SERVICES", sx + 8, sy + 12);
-  sy += 18;
-  GPS_TRACKING.services.forEach((s) => {
-    fill(doc, FOREST_900);
-    doc.roundedRect(sx + 7, sy, sw - 14, 10, 2, 2, "F");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    ink(doc, FOREST_100);
-    doc.text(s, sx + 12, sy + 6.6);
-    sy += 12.5;
-  });
-
-  // 24/7 access box
-  y += 10;
-  fill(doc, GOLD);
-  doc.roundedRect(MARGIN, y, CONTENT_W * 0.55, 28, 2, 2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  ink(doc, FOREST_950);
-  doc.text("24/7 Online Access", MARGIN + 8, y + 10);
-  bodyText(
-    doc,
-    "Track in real time on PC or download the mobile app for on-the-go monitoring — anywhere, anytime.",
-    MARGIN + 8,
-    y + 18,
-    CONTENT_W * 0.48,
-    8.8,
-    FOREST_900,
-  );
-
-  pageFooter(doc, pageNum);
-}
-
-/* ---------- Public API ---------- */
 export async function generateProfilePDF(): Promise<void> {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  pdfPage = 0;
+  pageFresh = false;
+  aliasMap.clear();
+  landgridLogoData = await loadImage("images/landgrid-logo.png", 300, true);
 
-  const [hero, aboutImg, receiver, corsImg, p0, p1, p2, ligripLiteImg, ligripO2Img] =
+  const [hero, aboutImg, receiver, corsImg, p0, p1, p2, ligripLiteImg, ligripO2Img, gvLogo, ...gvImages] =
     await Promise.all([
       loadImage("images/hero.jpg"),
       loadImage("images/drone.jpg"),
-      loadImage("images/rtk-receiver.jpg"),
+      loadImage(LIBASE2.image, 900, true),
       loadImage("images/cors-station.jpg"),
       loadImage(PROJECTS[0].image),
       loadImage(PROJECTS[1].image),
       loadImage(PROJECTS[2].image),
-      loadImage(LIGRIP_O2_LITE.image),
-      loadImage(LIGRIP_O2.image),
+      loadImage(LIGRIP_O2_LITE.image, 1000, true),
+      loadImage(LIGRIP_O2.image, 1000, true),
+      loadImage("images/greenvalley/greenvalley-logo.png", 500, true),
+      ...GREENVALLEY_PRODUCTS.map((product) => loadImage(product.image, 900, true)),
     ]);
 
-  coverPage(doc, hero);                                       // 1
-  doc.addPage();
-  aboutPage(doc, aboutImg);                                    // 2
-  doc.addPage();
-  servicesPage(doc);                                           // 3
-  doc.addPage();
-  whyPage(doc, corsImg);                                       // 4
-  doc.addPage();
-  technologyPage(doc, receiver);                               // 5
-  doc.addPage();
-  equipmentProductPage(doc, LIGRIP_O2_LITE, ligripLiteImg, 6, true); // 6
-  doc.addPage();
-  equipmentProductPage(doc, LIGRIP_O2, ligripO2Img, 7, false); // 7
-  doc.addPage();
-  comparisonPage(doc, 8);                                      // 8
-  doc.addPage();
-  gnssEquipmentPage(doc, 9);                                   // 9
-  doc.addPage();
-  gpsTrackingPage(doc, 10);                                    // 10
-  doc.addPage();
-  projectsPage(doc, [p0, p1, p2]);                             // 11
-  doc.addPage();
-  processPage(doc);                                            // 12
-  doc.addPage();
-  contactPage(doc);                                            // 13
+  coverPage(doc, hero, gvLogo);
+  aboutPage(doc, aboutImg);
+  servicesPage(doc, 3, SERVICES.slice(0, 4), "- core services.");
+  servicesPage(doc, 4, SERVICES.slice(4), "- equipment and tracking.");
+  whyPage(doc);
+  corsPage(doc, gvImages[4] || corsImg, gvLogo);
+  libaseOverviewPage(doc, receiver);
+  libaseSpecsPage(doc);
+  greenValleyCatalogPage(doc, 9, GREENVALLEY_PRODUCTS.slice(0, 2), gvImages.slice(0, 2), gvLogo);
+  greenValleyCatalogPage(doc, 10, GREENVALLEY_PRODUCTS.slice(2, 4), gvImages.slice(2, 4), gvLogo);
+  greenValleyCatalogPage(doc, 11, GREENVALLEY_PRODUCTS.slice(4, 6), gvImages.slice(4, 6), gvLogo);
+  greenValleyCatalogPage(doc, 12, GREENVALLEY_PRODUCTS.slice(6, 8), gvImages.slice(6, 8), gvLogo);
+  greenValleySoftwarePage(doc, 13, gvLogo);
+  ligripOverviewPage(doc, 14, LIGRIP_O2_LITE, ligripLiteImg);
+  ligripSpecsPage(doc, 15, LIGRIP_O2_LITE);
+  ligripOverviewPage(doc, 16, LIGRIP_O2, ligripO2Img);
+  ligripSpecsPage(doc, 17, LIGRIP_O2);
+  ligripComparisonPage(doc);
+  trackingPage(doc);
+  projectsPage(doc, [p0, p1, p2]);
+  processPage(doc);
+  contactPage(doc);
 
   doc.save("Landgrid-Uganda-Limited-Company-Profile.pdf");
 }

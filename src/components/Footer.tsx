@@ -126,6 +126,7 @@ export default function Footer() {
                 ["GNSS & Tracking", "/gnss-tracking"],
                 ["Projects", "/projects"],
                 ["Request a quote", "/quote"],
+                ["Sitemap", "/sitemap"],
               ] as const).map(([label, href]) => (
                 <li key={label}>
                   <Link
