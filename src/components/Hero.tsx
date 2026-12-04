@@ -59,23 +59,37 @@ export default function Hero() {
             <span className="relative h-2.5 w-2.5 rounded-full bg-gold-500" />
           </span>
           <span className="font-mono text-[11px] tracking-[0.35em] text-forest-200">
-            EST. {COMPANY.founded} · SERVING EAST AFRICA
+            AUTHORIZED GREENVALLEY DISTRIBUTOR · UGANDA
           </span>
         </div>
 
         {/* Headline */}
+        {/* GreenValley partner badge */}
+        <div className="reveal is-visible mb-8 inline-flex w-fit items-center gap-4 rounded-2xl border border-gold-500/40 bg-forest-950/70 py-3 pr-6 pl-3 backdrop-blur-md">
+          <img
+            src="images/greenvalley/greenvalley-logo.png"
+            alt="GreenValley International"
+            className="h-14 w-auto"
+          />
+          <div className="leading-tight">
+            <div className="font-mono text-[10px] tracking-[0.3em] text-gold-400">AUTHORIZED DISTRIBUTOR</div>
+            <div className="font-display mt-1 text-[14px] font-bold text-ivory">GreenValley equipment for Uganda</div>
+          </div>
+        </div>
+
         <h1 className="font-display max-w-5xl text-[13vw] leading-[0.95] font-extrabold tracking-tight text-ivory sm:text-7xl lg:text-[102px]">
-          Precision
+          GreenValley
           <br />
-          <span className="text-gold-gradient">Surveying.</span>
+          <span className="text-gold-gradient">LiDAR</span>
           <br />
-          <span className="text-forest-200/95">Smarter</span>{" "}
-          <span className="text-gold-gradient">Mapping.</span>
+          <span className="text-forest-200/95">Distribution.</span>
         </h1>
 
         <p className="mt-8 max-w-xl text-[15.5px] leading-relaxed font-light text-forest-100/85 lg:text-lg">
-          World-class geospatial, surveying and engineering solutions delivered with
-          African expertise — accurate data that powers better decisions.
+          Landgrid Uganda Limited is the authorized distributor of GreenValley
+          International LiDAR equipment in Uganda — LiGrip handheld SLAM scanners, LiAir
+          UAV LiDAR, LiMobile mobile mapping systems and LiDAR360 software, supplied and
+          supported from Kampala by surveyors who use the same equipment every day.
         </p>
 
         {/* Chips + CTA */}
@@ -93,10 +107,10 @@ export default function Hero() {
 
         <div className="mt-10 flex flex-wrap items-center gap-5">
           <Link
-            to="/services"
+            to="/equipment"
             className="group inline-flex cursor-pointer items-center gap-3 rounded-full bg-ivory px-7 py-3.5 text-[13px] font-bold text-forest-950 transition-all duration-500 hover:bg-gold-500 hover:shadow-[0_14px_50px_-10px_rgba(212,162,76,0.65)]"
           >
-            Explore our services
+            View GreenValley equipment
             <ArrowDownRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
           </Link>
           <Link

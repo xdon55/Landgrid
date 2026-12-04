@@ -355,46 +355,63 @@ function coverPage(doc: jsPDF, hero: string | null, gvLogo: string | null) {
 
   drawOfficialGreenValleyLogo(doc, gvLogo, false);
 
-  font(doc, 12, "bold", GOLD);
-  doc.text("C O M P A N Y   P R O F I L E", MARGIN, 70);
+  font(doc, 11, "bold", GOLD);
+  doc.text("C O M P A N Y   P R O F I L E", MARGIN, 54);
   stroke(doc, GOLD);
   doc.setLineWidth(0.7);
-  doc.line(MARGIN, 78, MARGIN + 36, 78);
+  doc.line(MARGIN, 60, MARGIN + 36, 60);
 
-  font(doc, 54, "bold", IVORY);
-  doc.text("Precision", MARGIN, 99);
-  doc.text("Surveying.", MARGIN, 121);
+  // Distribution badge
+  fill(doc, FOREST_900);
+  doc.roundedRect(MARGIN, 70, CONTENT_W, 20, 3, 3, "F");
+  fill(doc, GOLD);
+  doc.roundedRect(MARGIN, 70, 5, 20, 2.5, 2.5, "F");
+  font(doc, 10, "bold", GOLD);
+  doc.text("AUTHORIZED DISTRIBUTOR " + MID + " UGANDA", MARGIN + 12, 79);
+  font(doc, 13, "bold", IVORY);
+  doc.text("GreenValley International LiDAR equipment", MARGIN + 12, 86);
+
+  font(doc, 52, "bold", IVORY);
+  doc.text("GreenValley", MARGIN, 121);
   ink(doc, GOLD);
-  doc.text("Smarter", MARGIN, 145);
-  doc.text("Mapping.", MARGIN, 167);
+  doc.text("LiDAR", MARGIN, 143);
+  font(doc, 34, "bold", FOREST_300);
+  doc.text("Distribution.", MARGIN, 164);
 
   textBlock(
     doc,
-    "World-class geospatial, surveying and engineering solutions delivered with African expertise - accurate data that powers better decisions.",
+    "Landgrid Uganda Limited supplies and supports GreenValley LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile mapping systems and LiDAR360 software across Uganda - backed by local training, deployment and after-sales support from Kampala.",
     MARGIN,
-    188,
-    110,
-    14,
+    180,
+    112,
+    11.5,
     FOREST_300,
   );
 
-  // Bottom credentials panel (full width, no photo).
+  // Bottom: product lines panel
   const bottomY = 216;
-  fill(doc, FOREST_900);
-  doc.roundedRect(MARGIN, bottomY, CONTENT_W, 50, 3, 3, "F");
-  const pillW = (CONTENT_W - 18) / 2;
-  ["AUTHORIZED GREENVALLEY DISTRIBUTOR", "LiGrip SLAM", "LiAir UAV LiDAR", "LiDAR360 Software"].forEach((b, i) => {
-    const px = MARGIN + 6 + (i % 2) * (pillW + 6);
-    const py = bottomY + 8 + Math.floor(i / 2) * 17;
-    fill(doc, FOREST_800);
-    doc.roundedRect(px, py, pillW, 11, 5.5, 5.5, "F");
-    font(doc, 8.2, "bold", FOREST_100);
-    const lines = doc.splitTextToSize(b, pillW - 14) as string[];
-    doc.text(lines[0], px + 7, py + 7.4);
+  const colW = (CONTENT_W - 12) / 3;
+  const lines: Array<[string, string, string]> = [
+    ["LiGrip", "Handheld SLAM LiDAR", "O2 " + MID + " O2 Lite"],
+    ["LiAir", "UAV LiDAR systems", "Xmini " + MID + " X4 Plus " + MID + " H800 " + MID + " X3C-H"],
+    ["LiMobile", "Mobile laser scanning", "M2 Lite " + MID + " M2 Pro"],
+  ];
+  lines.forEach(([name, desc, models], i) => {
+    const cx = MARGIN + i * (colW + 6);
+    fill(doc, FOREST_900);
+    doc.roundedRect(cx, bottomY, colW, 40, 3, 3, "F");
+    font(doc, 13, "bold", GOLD);
+    doc.text(name, cx + 7, bottomY + 13);
+    font(doc, 8.5, "normal", FOREST_100);
+    const dl = doc.splitTextToSize(desc, colW - 14) as string[];
+    dl.forEach((l, li) => doc.text(l, cx + 7, bottomY + 22 + li * 4));
+    font(doc, 7, "bold", FOREST_300);
+    const ml = doc.splitTextToSize(models, colW - 14) as string[];
+    ml.forEach((l, li) => doc.text(l, cx + 7, bottomY + 31 + li * 3.5));
   });
   font(doc, 9.5, "normal", FOREST_300);
   doc.text(COMPANY.coordinates, MARGIN, 274);
-  const right = `${COMPANY.email}  ·  ${COMPANY.website}`;
+  const right = `${COMPANY.email}  ${MID}  ${COMPANY.website}`;
   doc.text(right, PAGE_W - MARGIN - doc.getTextWidth(right), 274);
   finishPage(doc, 1, "dark");
 }
