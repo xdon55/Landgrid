@@ -54,35 +54,11 @@ export const SERVICES = [
     tags: ["Web GIS", "Spatial Analysis", "Dashboards"],
   },
   {
-    id: "cors",
+    id: "greenvalley",
     index: "05",
-    title: "CORS Network & RTK Correction",
+    title: "GreenValley Equipment & Software",
     description:
-      "A nationwide network of Continuously Operating Reference Stations delivering real-time centimetre-level RTK and DGPS corrections via industry-standard RTCM format. Includes a Reference Data Shop for downloading RINEX 2.3 static data files.",
-    tags: ["Real-Time RTK", "RTCM", "RINEX Data Shop"],
-  },
-  {
-    id: "gnss-sale",
-    index: "06",
-    title: "GNSS Equipment Sale & Rental",
-    description:
-      "We offer a full range of CHC GNSS receivers for sale and rental — from the flagship i90 IMU-RTK to the compact i50 — plus the HCE 320 rugged Android controller. Complete with after-sales support, calibration and operator training.",
-    tags: ["Sale & Rental", "CHC GNSS", "After-Sales"],
-  },
-  {
-    id: "tracking",
-    index: "07",
-    title: "GPS Car Tracking Services",
-    description:
-      "Real-time GPS tracking for cars, motorcycles and assets — accessible 24/7 on PC and phone. Includes geofencing alerts, remote fuel cut-off, fleet management, fuel monitoring, heavy equipment monitoring and instant SMS/email notifications.",
-    tags: ["Real-Time Tracking", "Fleet Management", "Geofencing"],
-  },
-  {
-    id: "equipment",
-    index: "08",
-    title: "GreenValley LiDAR Distribution",
-    description:
-      "Landgrid Uganda Limited is an authorized distributor of GreenValley International products in Uganda — supplying LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile MLS systems and LiDAR360 software with local support and operator training.",
+      "Authorized distributor of GreenValley International products in Uganda — LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile laser scanning systems and LiDAR360 software, with local support and operator training.",
     tags: ["Authorized Distributor", "GreenValley", "LiDAR360"],
   },
 ];
@@ -90,7 +66,7 @@ export const SERVICES = [
 export const VALUES = [
   {
     title: "Latest Technology",
-    text: "Authorized GreenValley distributor with access to LiGrip SLAM scanners, LiAir UAV LiDAR, LiMobile MLS, LiDAR360 software, CHC GNSS and our nationwide CORS network.",
+    text: "Authorized GreenValley distributor supplying LiGrip SLAM scanners, LiAir UAV LiDAR, LiMobile MLS and LiDAR360 software with local support.",
   },
   {
     title: "Certified Professionals",
@@ -105,8 +81,8 @@ export const VALUES = [
     text: "Sub-centimetre accuracy backed by rigorous quality control and industry-leading methodologies.",
   },
   {
-    title: "Nationwide CORS Network",
-    text: "18 Continuously Operating Reference Stations covering 80% of Uganda — real-time RTK corrections anywhere, anytime.",
+    title: "Local Stock & Support",
+    text: "GreenValley equipment, spares and software licences are available locally in Kampala, backed by our in-house technical team.",
   },
   {
     title: "Client Partnership",
@@ -489,142 +465,3 @@ export const GREENVALLEY_SOFTWARE = [
 
 export const GREENVALLEY_APPLICATIONS = ["Forestry", "Power Line", "Terrain", "Mining", "Utilities", "HD Maps"];
 
-export const CHC_GNSS_RECEIVERS = [
-  {
-    model: "i90 IMU-RTK GNSS",
-    tagline: "Flagship IMU-RTK Receiver",
-    description:
-      "High-performance IMU-RTK GNSS receiver with 624-channel full-constellation tracking. Calibration-free pole-tilt compensation up to 30° boosts survey and stakeout speed by up to 20%.",
-    specs: [
-      { label: "Channels", value: "624" },
-      { label: "Constellations", value: "GPS / GLONASS / Galileo / BeiDou" },
-      { label: "IMU Tilt", value: "Up to 30°, 3 cm accuracy" },
-      { label: "Connectivity", value: "Bluetooth, Wi-Fi, NFC, 4G, UHF" },
-      { label: "UHF Range", value: "Up to 5 km" },
-    ],
-    highlights: [
-      "Calibration-free IMU — just walk a few metres to initialise",
-      "Automatic pole-tilt compensation in real time",
-      "NFC instant controller pairing",
-      "4G modem for seamless CORS network connection",
-    ],
-  },
-  {
-    model: "i80 GNSS",
-    tagline: "Premium Full-GNSS Solution",
-    description:
-      "Truly versatile 220-channel GNSS receiver with extended connectivity, LCD display and dual hot-swappable batteries for uninterrupted full-day fieldwork in harsh environments.",
-    specs: [
-      { label: "Channels", value: "220" },
-      { label: "Constellations", value: "GPS / GLONASS / Galileo / BeiDou" },
-      { label: "Display", value: "128 × 64 dpi LCD" },
-      { label: "Batteries", value: "3,400 mAh × 2 (hot-swap)" },
-      { label: "Rating", value: "IP68" },
-    ],
-    highlights: [
-      "Dual hot-swappable batteries for all-day operation",
-      "In-field mode switching via LCD display",
-      "3.75G modem, UHF, Bluetooth, Wi-Fi",
-      "Cast magnesium IP68 chassis",
-    ],
-  },
-  {
-    model: "i70 GNSS",
-    tagline: "Robust Surveying & Construction",
-    description:
-      "Smart antenna GNSS receiver with 220-channel engine, integrated UHF radio with 5 km range, 3.75G modem and Wi-Fi hotspot capability for land survey and construction professionals.",
-    specs: [
-      { label: "Channels", value: "220" },
-      { label: "Constellations", value: "GPS / GLONASS / Galileo / BeiDou" },
-      { label: "UHF Range", value: "Up to 5 km (410–470 MHz)" },
-      { label: "Modem", value: "3.75G + Wi-Fi hotspot" },
-      { label: "Display", value: "128 × 64 dpi LCD" },
-    ],
-    highlights: [
-      "Integrated UHF Rx/Tx up to 5 km",
-      "Wi-Fi hotspot for internet to controller",
-      "LCD display for at-a-glance status",
-      "Compact and rugged field design",
-    ],
-  },
-  {
-    model: "i50 GNSS",
-    tagline: "Speed & Accuracy in One",
-    description:
-      "624-channel full-constellation GNSS receiver with NTRIP client, internal UHF radio, dual hot-swappable batteries and IP67 rating — the perfect solution for topographic and construction positioning.",
-    specs: [
-      { label: "Channels", value: "624" },
-      { label: "Constellations", value: "GPS / GLONASS / Galileo / BeiDou / QZSS" },
-      { label: "Batteries", value: "3,400 mAh × 2 (hot-swap)" },
-      { label: "Rating", value: "IP67, 2 m drop" },
-      { label: "Connectivity", value: "NTRIP, UHF Rx/Tx, BT, Wi-Fi" },
-    ],
-    highlights: [
-      "624-channel engine for fast RTK fix",
-      "Easy base-rover switching when CORS unavailable",
-      "IP67 with 2 m drop resistance",
-      "Pairs with LandStar7 + HCE 320 controller",
-    ],
-  },
-  {
-    model: "M6 GNSS",
-    tagline: "Compact Network Receiver",
-    description:
-      "High-performance, compact GNSS network receiver designed for survey and construction professionals who need reliable centimetre-grade accuracy in a lightweight package.",
-    specs: [
-      { label: "Form Factor", value: "Compact" },
-      { label: "Constellations", value: "GPS / GLONASS / Galileo / BeiDou" },
-      { label: "Mode", value: "Network RTK" },
-    ],
-    highlights: [
-      "Lightweight and portable",
-      "Optimised for CORS network use",
-      "Quick deployment in the field",
-    ],
-  },
-];
-
-export const HCE320_CONTROLLER = {
-  model: "HCE 320 Controller",
-  description:
-    "Professional rugged Android data controller for demanding surveying and construction applications. Pairs seamlessly with CHC GNSS receivers and LandStar7 field software.",
-  specs: [
-    { label: "OS", value: "Android" },
-    { label: "Rating", value: "Rugged / IP-rated" },
-    { label: "Software", value: "LandStar7 compatible" },
-  ],
-};
-
-export const GPS_TRACKING = {
-  title: "GPS Car Tracking Services",
-  subtitle: "Real-time 24/7 vehicle & asset tracking",
-  description:
-    "Landgrid Uganda Limited owns and operates a real-time GPS car tracking service that enables you to easily track and monitor your car, motorcycle or assets on your PC and phone. Our service is robust and available 24/7, suitable for personal use and business fleets.",
-  trackingUrl: "https://www.survtrack.com",
-  features: [
-    {
-      title: "Real-Time Tracking",
-      text: "Know the exact position of your vehicle at any moment, accessible on PC and mobile app.",
-    },
-    {
-      title: "Geofencing Alerts",
-      text: "Get real-time alerts if a vehicle suddenly leaves or enters a geo-zone you have marked.",
-    },
-    {
-      title: "Remote Fuel Cut-Off",
-      text: "Disable or enable fuel supply to the engine remotely for enhanced security.",
-    },
-    {
-      title: "Instant Notifications",
-      text: "Receive instant SMS and email alerts for speed, ignition, movement and geofence events.",
-    },
-  ],
-  services: [
-    "Fleet Management",
-    "Fuel Monitoring",
-    "Heavy Equipment Monitoring",
-    "Tracking Device Installation",
-    "Personal Vehicle Tracking",
-    "Motorcycle & Boda-Boda Tracking",
-  ],
-};

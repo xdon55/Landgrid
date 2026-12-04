@@ -13,7 +13,6 @@ import {
   GREENVALLEY_PRODUCTS,
   GREENVALLEY_SOFTWARE,
   GREENVALLEY_APPLICATIONS,
-  GPS_TRACKING,
 } from "./data";
 
 type RGB = [number, number, number];
@@ -287,9 +286,13 @@ function drawOfficialGreenValleyLogo(
   darkBackplate = false,
 ) {
   const x = PAGE_W - MARGIN - 62;
-  const y = 7;
-  const w = 62;
-  const h = 24;
+  const y = 6;
+  const w = 74;
+  const h = 27;
+  if (darkBackplate) {
+    fill(doc, FOREST_950);
+    doc.roundedRect(x - 4, y - 3, w + 8, h + 6, 3, 3, "F");
+  }
   if (gvLogo) {
     addImage(doc, gvLogo, x, y, w, h, "contain");
     return;
@@ -308,10 +311,9 @@ function chip(doc: jsPDF, label: string, x: number, y: number, color: "light" | 
   return x + w + 3;
 }
 
-function card(doc: jsPDF, x: number, y: number, w: number, h: number, dark = false, border = true) {
+function card(doc: jsPDF, x: number, y: number, w: number, h: number, dark = false) {
   fill(doc, dark ? FOREST_900 : WHITE);
   doc.roundedRect(x, y, w, h, 3, 3, "F");
-  if (!border) return;
   stroke(doc, dark ? FOREST_700 : [224, 224, 214]);
   doc.setLineWidth(0.25);
   doc.roundedRect(x, y, w, h, 3, 3);
@@ -381,7 +383,7 @@ function coverPage(doc: jsPDF, hero: string | null, gvLogo: string | null) {
   fill(doc, FOREST_900);
   doc.roundedRect(MARGIN, bottomY, CONTENT_W, 50, 3, 3, "F");
   const pillW = (CONTENT_W - 18) / 2;
-  ["AUTHORIZED GREENVALLEY DISTRIBUTOR", "RTK GNSS", "UAV MAPPING", "SLAM LiDAR"].forEach((b, i) => {
+  ["AUTHORIZED GREENVALLEY DISTRIBUTOR", "LiGrip SLAM", "LiAir UAV LiDAR", "LiDAR360 Software"].forEach((b, i) => {
     const px = MARGIN + 6 + (i % 2) * (pillW + 6);
     const py = bottomY + 8 + Math.floor(i / 2) * 17;
     fill(doc, FOREST_800);
@@ -481,7 +483,7 @@ function servicesPage(doc: jsPDF, pageNum: number, items: typeof SERVICES, title
 
 function whyPage(doc: jsPDF) {
   startPage(doc, 5);
-  let y = sectionHeader(doc, "Why Landgrid", "Six reasons industry leaders choose us.");
+  let y = sectionHeader(doc, "Why Landgrid", "Why industry leaders choose us.");
   const w = (CONTENT_W - 10) / 2;
   const h = 50;
   let cursorY = y + 8;
@@ -506,43 +508,45 @@ function whyPage(doc: jsPDF) {
   finishPage(doc, 5);
 }
 
-function corsPage(doc: jsPDF, corsImg: string | null, gvLogo: string | null) {
+
+function distributorPage(doc: jsPDF, gvLogo: string | null, productImg: string | null) {
   startPage(doc, 6, "dark");
   drawOfficialGreenValleyLogo(doc, gvLogo, false);
-  let y = sectionHeader(doc, "Authorized GreenValley Distributor", "LiDAR products with local support.", 52, "dark");
-  addImage(doc, corsImg, MARGIN, y + 8, 82, 84, "contain");
-  textBlock(
+  let y = sectionHeader(doc, "Authorized GreenValley Distributor", "GreenValley LiDAR products, supplied and supported in Uganda.", 52, "dark");
+  addImage(doc, productImg, MARGIN, y + 6, 78, 84, "contain", IVORY);
+  y = textBlock(
     doc,
-    "Landgrid Uganda Limited supplies GreenValley LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile laser scanning platforms and LiDAR360 software in Uganda. We provide local product guidance, deployment support and operator training.",
-    MARGIN + 94,
-    y + 16,
-    CONTENT_W - 98,
-    14,
+    "Landgrid Uganda Limited is an authorized distributor of GreenValley International products in Uganda. We supply LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile laser scanning systems and LiDAR360 software, backed by local product guidance, deployment support and operator training from our Kampala office.",
+    MARGIN + 90,
+    y + 12,
+    CONTENT_W - 94,
+    11.5,
     FOREST_100,
   );
   const benefits = ["LiGrip handheld SLAM", "LiAir UAV LiDAR", "LiMobile MLS", "LiDAR360 software", "Operator training", "Local technical support"];
-  let by = y + 90;
+  let by = Math.max(y + 8, 150);
   benefits.forEach((b, i) => {
-    const x = MARGIN + (i % 2) * 86;
-    const cy = by + Math.floor(i / 2) * 20;
+    const x = MARGIN + 90 + (i % 2) * 44;
+    const cy = by + Math.floor(i / 2) * 14;
     fill(doc, FOREST_900);
-    doc.roundedRect(x, cy, 80, 14, 3, 3, "F");
-    font(doc, 11, "bold", GOLD_LIGHT);
-    doc.text(b, x + 6, cy + 9.5);
+    doc.roundedRect(x, cy, 42, 11, 3, 3, "F");
+    font(doc, 7.8, "bold", GOLD_LIGHT);
+    const ln = doc.splitTextToSize(b, 38) as string[];
+    doc.text(ln[0], x + 4, cy + 7.4);
   });
-  const panelY = by + 62;
+  const panelY = Math.max(by + 50, 232);
   fill(doc, FOREST_900);
   doc.roundedRect(MARGIN, panelY, CONTENT_W, 30, 3, 3, "F");
-  font(doc, 11, "bold", GOLD);
+  font(doc, 10.5, "bold", GOLD);
   doc.text("PRODUCT SELECTION  ·  DEPLOYMENT  ·  TRAINING  ·  AFTER-SALES SUPPORT", MARGIN + 8, panelY + 12);
-  textBlock(doc, "Talk to our Kampala team for GreenValley product pricing, demonstrations and project deployment support across Uganda.", MARGIN + 8, panelY + 21, CONTENT_W - 16, 10.5, FOREST_100);
+  textBlock(doc, "Talk to our Kampala team for GreenValley pricing, demonstrations and project deployment support across Uganda.", MARGIN + 8, panelY + 21, CONTENT_W - 16, 10, FOREST_100);
   finishPage(doc, 6, "dark");
 }
 
 function libaseOverviewPage(doc: jsPDF, receiver: string | null) {
   startPage(doc, 7);
   let y = sectionHeader(doc, "Technology Spotlight", "LiBase2 RTK GNSS System");
-  addImage(doc, receiver, 116, y, 76, 90, "contain");
+  addImage(doc, receiver, 122, y + 2, 68, 84);
   textBlock(doc, LIBASE2.subtitle.toUpperCase(), MARGIN, y + 4, 96, 11, FOREST_500, "bold");
   y = textBlock(doc, LIBASE2.intro, MARGIN, y + 14, 96, 11.5);
   y = Math.max(y + 8, y + 0);
@@ -577,13 +581,12 @@ function greenValleyCatalogPage(
   gvLogo: string | null,
 ) {
   startPage(doc, pageNum);
-  drawOfficialGreenValleyLogo(doc, gvLogo, true);
+  drawOfficialGreenValleyLogo(doc, gvLogo, false);
   let y = sectionHeader(
     doc,
     "Authorized GreenValley Distributor",
     `GreenValley product catalogue, part ${pageNum - 8}.`,
   );
-  y += 6;
 
   const cardH = 84;
   let cursorY = y;
@@ -591,19 +594,18 @@ function greenValleyCatalogPage(
     cursorY = ensureSpace(doc, cursorY, cardH);
     const x = MARGIN;
     const cy = cursorY;
-    card(doc, x, cy, CONTENT_W, cardH, false, false);
-    addImage(doc, images[i] || null, x + 4, cy + 4, 80, cardH - 8, "contain");
+    addImage(doc, images[i] || null, x, cy, 84, 76, "contain");
 
-    const tx = x + 88;
-    font(doc, 9, "bold", GOLD);
-    doc.text(product.category.toUpperCase(), tx, cy + 13);
-    const title = doc.splitTextToSize(product.name, CONTENT_W - 98) as string[];
-    font(doc, 16, "bold", FOREST_900);
-    title.forEach((line, li) => doc.text(line, tx, cy + 24 + li * 7));
-    textBlock(doc, product.tagline, tx, cy + 36, CONTENT_W - 100, 10, [75, 84, 79]);
+    const tx = x + 90;
+    font(doc, 8.5, "bold", GOLD);
+    doc.text(product.category.toUpperCase(), tx, cy + 10);
+    const title = doc.splitTextToSize(product.name, CONTENT_W - 96) as string[];
+    font(doc, 17, "bold", FOREST_900);
+    title.forEach((line, li) => doc.text(line, tx, cy + 20 + li * 7));
+    textBlock(doc, product.tagline, tx, cy + 33, CONTENT_W - 94, 10, [75, 84, 79]);
 
     const specs = product.technicalSpecs.slice(0, 6);
-    const specY = cy + 50;
+    const specY = cy + 46;
     specs.forEach((spec, si) => {
       const sx = tx + (si % 2) * 43;
       const sy = specY + Math.floor(si / 2) * 11;
@@ -613,7 +615,10 @@ function greenValleyCatalogPage(
       const wrapped = doc.splitTextToSize(spec.value, 38) as string[];
       doc.text(wrapped[0], sx, sy + 5.2);
     });
-    cursorY += cardH + 12;
+    stroke(doc, [220, 220, 210]);
+    doc.setLineWidth(0.2);
+    doc.line(MARGIN, cursorY + cardH + 4, PAGE_W - MARGIN, cursorY + cardH + 4);
+    cursorY += cardH + 10;
   });
 
   finishPage(doc, pageNum);
@@ -621,7 +626,7 @@ function greenValleyCatalogPage(
 
 function greenValleySoftwarePage(doc: jsPDF, pageNum: number, gvLogo: string | null) {
   startPage(doc, pageNum);
-  drawOfficialGreenValleyLogo(doc, gvLogo, true);
+  drawOfficialGreenValleyLogo(doc, gvLogo, false);
   let y = sectionHeader(doc, "GreenValley Software", "Processing, extraction and analysis platforms.");
   y += 8;
 
@@ -653,9 +658,8 @@ function greenValleySoftwarePage(doc: jsPDF, pageNum: number, gvLogo: string | n
 function ligripOverviewPage(doc: jsPDF, pageNum: number, product: typeof LIGRIP_O2_LITE, img: string | null) {
   startPage(doc, pageNum);
   let y = sectionHeader(doc, "LiGrip Series", `${product.name}: ${product.subtitle}`);
-  fill(doc, FOREST_950);
-  addImage(doc, img, MARGIN, y + 2, CONTENT_W, 70, "contain");
-  y = textBlock(doc, product.intro, MARGIN, y + 78, CONTENT_W, 11);
+  addImage(doc, img, MARGIN, y + 2, CONTENT_W, 88, "contain");
+  y = textBlock(doc, product.intro, MARGIN, y + 98, CONTENT_W, 11);
   y += 8;
   product.features.slice(0, 3).forEach((f) => {
     fill(doc, GOLD);
@@ -744,32 +748,6 @@ function ligripComparisonPage(doc: jsPDF) {
   doc.text("O2 best for", MARGIN + 100, y + 11);
   textBlock(doc, "Flagship 300 m range scanning for utilities, tunnels, powerlines and topographic projects.", MARGIN + 100, y + 21, 70, 10, FOREST_100);
   finishPage(doc, 18);
-}
-
-function trackingPage(doc: jsPDF) {
-  startPage(doc, 19);
-  let y = sectionHeader(doc, "GPS Car Tracking Services", "Real-time 24/7 vehicle and asset tracking.");
-  textBlock(doc, GPS_TRACKING.description, MARGIN, y + 4, CONTENT_W * 0.58, 11.5);
-  const sx = MARGIN + CONTENT_W * 0.62;
-  card(doc, sx, y + 4, CONTENT_W * 0.38, 84, true);
-  font(doc, 12, "bold", GOLD);
-  doc.text("TRACKING SERVICES", sx + 8, y + 18);
-  let sy = y + 31;
-  GPS_TRACKING.services.forEach((s) => {
-    font(doc, 10.5, "bold", FOREST_100);
-    doc.text(s, sx + 8, sy);
-    sy += 11;
-  });
-  y += 90;
-  GPS_TRACKING.features.forEach((f) => {
-    fill(doc, GOLD);
-    doc.circle(MARGIN + 3, y - 2, 1.5, "F");
-    font(doc, 14, "bold", FOREST_900);
-    const titleLines = doc.splitTextToSize(f.title, CONTENT_W - 14) as string[];
-    titleLines.forEach((line, i) => doc.text(line, MARGIN + 10, y + i * 6.5));
-    y = textBlock(doc, f.text, MARGIN + 10, y + titleLines.length * 6.5 + 1, CONTENT_W - 10, 10.5, INK) + 5;
-  });
-  finishPage(doc, 19);
 }
 
 function projectsPage(doc: jsPDF, imgs: (string | null)[]) {
@@ -870,27 +848,26 @@ export async function generateProfilePDF(): Promise<void> {
   aliasMap.clear();
   landgridLogoData = await loadImage("images/landgrid-logo.png", 300, true);
 
-  const [hero, aboutImg, receiver, corsImg, p0, p1, p2, ligripLiteImg, ligripO2Img, gvLogo, ...gvImages] =
+  const [hero, aboutImg, receiver, p0, p1, p2, ligripLiteImg, ligripO2Img, gvLogo, ...gvImages] =
     await Promise.all([
       loadImage("images/hero.jpg"),
       loadImage("images/drone.jpg"),
-      loadImage(LIBASE2.image, 900, true),
-      loadImage("images/cors-station.jpg"),
-      loadImage(PROJECTS[0].image),
+      loadImage(LIBASE2.image),
+            loadImage(PROJECTS[0].image),
       loadImage(PROJECTS[1].image),
       loadImage(PROJECTS[2].image),
-      loadImage(LIGRIP_O2_LITE.image, 1000, true),
-      loadImage(LIGRIP_O2.image, 1000, true),
-      loadImage("images/greenvalley/greenvalley-logo.png", 500, true),
-      ...GREENVALLEY_PRODUCTS.map((product) => loadImage(product.image, 900, true)),
+      loadImage(LIGRIP_O2_LITE.image),
+      loadImage(LIGRIP_O2.image),
+      loadImage("images/greenvalley/greenvalley-logo.png", 400, true),
+      ...GREENVALLEY_PRODUCTS.map((product) => loadImage(product.image)),
     ]);
 
   coverPage(doc, hero, gvLogo);
   aboutPage(doc, aboutImg);
-  servicesPage(doc, 3, SERVICES.slice(0, 4), "- core services.");
-  servicesPage(doc, 4, SERVICES.slice(4), "- equipment and tracking.");
+  servicesPage(doc, 3, SERVICES.slice(0, 3), "- surveying and mapping.");
+  servicesPage(doc, 4, SERVICES.slice(3), "- GIS and GreenValley equipment.");
   whyPage(doc);
-  corsPage(doc, gvImages[4] || corsImg, gvLogo);
+  distributorPage(doc, gvLogo, gvImages[1] || null);
   libaseOverviewPage(doc, receiver);
   libaseSpecsPage(doc);
   greenValleyCatalogPage(doc, 9, GREENVALLEY_PRODUCTS.slice(0, 2), gvImages.slice(0, 2), gvLogo);
@@ -903,7 +880,6 @@ export async function generateProfilePDF(): Promise<void> {
   ligripOverviewPage(doc, 16, LIGRIP_O2, ligripO2Img);
   ligripSpecsPage(doc, 17, LIGRIP_O2);
   ligripComparisonPage(doc);
-  trackingPage(doc);
   projectsPage(doc, [p0, p1, p2]);
   processPage(doc);
   contactPage(doc);

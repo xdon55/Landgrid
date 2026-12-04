@@ -6,7 +6,7 @@ import { COMPANY } from "../lib/data";
 const CHIPS = [
   { icon: Ruler, label: "mm Accuracy" },
   { icon: Plane, label: "UAV Mapping" },
-  { icon: Satellite, label: "RTK GNSS" },
+  { icon: Satellite, label: "GreenValley LiDAR" },
   { icon: BadgeCheck, label: "ISO Certified" },
 ];
 

@@ -9,7 +9,7 @@ const groups = [
     links: [
       { label: "Home", to: "/", text: "Brand overview, company highlights and quick access to key sections." },
       { label: "About", to: "/about", text: "Company background, mission, vision, values and credentials." },
-      { label: "Services", to: "/services", text: "Complete geospatial, surveying, GNSS rental and GPS tracking services." },
+      { label: "Services", to: "/services", text: "Cadastral, UAV, engineering, GIS and GreenValley equipment services." },
       { label: "Projects", to: "/projects", text: "Selected cadastral, GIS and engineering project examples." },
     ],
   },
@@ -17,9 +17,8 @@ const groups = [
     title: "Technology & Equipment",
     icon: Wrench,
     links: [
-      { label: "Technology", to: "/technology", text: "LiBase2 RTK spotlight, CORS network and field technology overview." },
-      { label: "LiDAR Equipment", to: "/equipment", text: "LiGrip O2 Lite and LiGrip O2 SLAM LiDAR equipment used on projects." },
-      { label: "GNSS & Tracking", to: "/gnss-tracking", text: "CHC GNSS sale/rental, HCE 320 controller and GPS car tracking services." },
+      { label: "Technology", to: "/technology", text: "LiBase2 RTK GNSS spotlight and field technology overview." },
+      { label: "GreenValley Catalogue", to: "/equipment", text: "GreenValley LiGrip, LiAir, LiMobile hardware and LiDAR360 software we distribute." },
     ],
   },
   {

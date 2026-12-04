@@ -9,7 +9,7 @@ export default function EquipmentPage() {
         title="GreenValley LiDAR"
         accent="products in Uganda."
         subtitle="Landgrid Uganda Limited supplies and supports GreenValley LiGrip handheld SLAM scanners, LiAir UAV LiDAR systems, LiMobile mobile mapping platforms and LiDAR360 software."
-        crumbs={[{ label: "LiDAR Equipment" }]}
+        crumbs={[{ label: "GreenValley Catalogue" }]}
         bgImage="images/ligrip-o2.jpg"
       />
       <Equipment />

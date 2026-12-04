@@ -9,8 +9,7 @@ const LINKS = [
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
   { to: "/technology", label: "Technology" },
-  { to: "/equipment", label: "LiDAR" },
-  { to: "/gnss-tracking", label: "GNSS & Tracking" },
+  { to: "/equipment", label: "GreenValley" },
   { to: "/projects", label: "Projects" },
   { to: "/contact", label: "Contact" },
 ];

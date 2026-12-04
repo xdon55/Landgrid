@@ -322,7 +322,7 @@ export default function ContactPage() {
                 </h3>
                 <p className="mt-3 text-[13px] text-forest-900/70">
                   Our field teams operate from Kampala to Karamoja, Kasese to Mbale —
-                  with RTK CORS coverage across 80% of the country.
+                  with GreenValley LiDAR equipment and support from Kampala.
                 </p>
                 <svg viewBox="0 0 200 240" className="mt-6 h-48 w-full">
                   <path

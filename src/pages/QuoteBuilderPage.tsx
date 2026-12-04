@@ -91,13 +91,12 @@ const TIMELINES = [
 ];
 
 const EQUIPMENT = [
-  { id: "gnss-rtk", label: "GNSS RTK Receiver (CHC i90/i80/i70/i50)" },
+  { id: "gnss-rtk", label: "LiBase2 RTK GNSS Receiver (GreenValley)" },
   { id: "total-station", label: "Total Station" },
   { id: "uav", label: "Survey Drone (UAV)" },
   { id: "slam", label: "Handheld SLAM LiDAR (LiGrip)" },
   { id: "gpr", label: "Ground Penetrating Radar" },
   { id: "level", label: "Digital Level" },
-  { id: "tracking", label: "GPS Tracking Device(s)" },
 ];
 
 const DELIVERABLES = [
@@ -115,9 +114,6 @@ const SERVICE_BASE: Record<string, number> = {
   uav: 4_000_000,
   engineering: 3_000_000,
   gis: 5_000_000,
-  cors: 1_000_000,
-  "gnss-sale": 0,
-  tracking: 500_000,
   equipment: 1_500_000,
 };
 
@@ -128,7 +124,6 @@ const EQUIP_ADD: Record<string, number> = {
   slam: 2_000_000,
   gpr: 1_200_000,
   level: 300_000,
-  tracking: 250_000,
 };
 
 const DELIVERABLE_ADD: Record<string, number> = {

@@ -5,15 +5,13 @@ const ITEMS = [
   "UAV Mapping",
   "Engineering Surveys",
   "GIS & Remote Sensing",
-  "CORS RTK Network",
-  "GNSS Sale & Rental",
-  "GPS Car Tracking",
+  "GreenValley Distributor",
   "LiDAR Scanning",
   "LiGrip O2 Lite",
   "LiGrip O2",
   "LiBase2 RTK",
-  "CHC GNSS Receivers",
-  "Fleet Management",
+  "LiAir UAV LiDAR",
+  "LiMobile MLS",
 ];
 
 export default function Marquee() {

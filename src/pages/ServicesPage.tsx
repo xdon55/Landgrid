@@ -10,7 +10,7 @@ export default function ServicesPage() {
         kicker="OUR SERVICES"
         title="End-to-end geospatial"
         accent="solutions."
-        subtitle="From boundary surveys and drone mapping to complex GIS platforms, GNSS equipment rental and 24/7 GPS tracking — our integrated offering covers every stage of your project lifecycle."
+        subtitle="From boundary surveys and drone mapping to GIS platforms and GreenValley LiDAR equipment — our integrated offering covers every stage of your project lifecycle."
         crumbs={[{ label: "Services" }]}
         bgImage="images/drone.jpg"
       >

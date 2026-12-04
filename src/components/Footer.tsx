@@ -123,7 +123,6 @@ export default function Footer() {
                 ["About us", "/about"],
                 ["Technology", "/technology"],
                 ["LiDAR Equipment", "/equipment"],
-                ["GNSS & Tracking", "/gnss-tracking"],
                 ["Projects", "/projects"],
                 ["Request a quote", "/quote"],
                 ["Sitemap", "/sitemap"],

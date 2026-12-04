@@ -3,11 +3,8 @@ import {
   Plane,
   DraftingCompass,
   Globe2,
-  RadioTower,
   PackageCheck,
   ArrowUpRight,
-  ShoppingCart,
-  Navigation,
 } from "lucide-react";
 import { useRevealContainer } from "../hooks/useReveal";
 import { SERVICES } from "../lib/data";
@@ -17,10 +14,7 @@ const ICONS: Record<string, typeof MapPinned> = {
   uav: Plane,
   engineering: DraftingCompass,
   gis: Globe2,
-  cors: RadioTower,
-  "gnss-sale": ShoppingCart,
-  tracking: Navigation,
-  equipment: PackageCheck,
+  greenvalley: PackageCheck,
 };
 
 export default function Services() {
@@ -54,7 +48,7 @@ export default function Services() {
         </div>
 
         {/* Cards */}
-        <div className="grid gap-x-6 gap-y-px sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-6 gap-y-px sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map((s, i) => {
             const Icon = ICONS[s.id];
             return (

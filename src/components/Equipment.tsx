@@ -51,13 +51,13 @@ function ProductCard({
       className={`reveal grid overflow-hidden rounded-3xl border border-forest-800/50 bg-forest-900/40 backdrop-blur-sm lg:grid-cols-2 ${reversed ? "lg:[direction:rtl]" : ""}`}
     >
       {/* Image side */}
-      <div className="relative min-h-[420px] overflow-hidden [direction:ltr]">
+      <div className="relative min-h-[380px] overflow-hidden bg-white [direction:ltr]">
         <img
           src={product.image}
           alt={product.name}
-          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-[1.6s] hover:scale-105"
+          className="absolute inset-0 h-full w-full object-contain p-10 transition-transform duration-[1.6s] hover:scale-105"
         />
-        
+        <div className="absolute inset-0 bg-gradient-to-t from-forest-950/35 via-transparent to-forest-950/10" />
 
         {/* Floating SKU badge */}
         <div className="absolute top-6 left-6 rounded-full border border-gold-500/40 bg-forest-950/80 px-4 py-1.5 backdrop-blur-sm">
@@ -179,7 +179,7 @@ export default function Equipment() {
               <img
                 src="images/greenvalley/greenvalley-logo.png"
                 alt="GreenValley International logo"
-                className="mb-5 h-28 w-auto"
+                className="mb-5 h-24 w-auto rounded-xl"
                 loading="lazy"
               />
               <div className="font-mono text-[10px] tracking-[0.35em] text-gold-400">
@@ -210,13 +210,13 @@ export default function Equipment() {
           {GREENVALLEY_PRODUCTS.map((product) => (
             <article
               key={product.name}
-              className="group flex min-h-[420px] flex-col rounded-2xl border border-forest-800/50 bg-gradient-to-b from-forest-900/80 to-forest-950/80 p-5 transition-all duration-500 hover:-translate-y-1 hover:border-gold-500/40"
+              className="group flex min-h-[430px] flex-col rounded-2xl bg-forest-900/40 p-4 transition-all duration-500 hover:-translate-y-1"
             >
-              <div className="grid h-56 place-items-center">
+              <div className="grid h-52 place-items-center p-1">
                 <img
                   src={product.image}
                   alt={product.name}
-                  className="max-h-56 w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                  className="max-h-48 w-full object-contain transition-transform duration-500 group-hover:scale-110"
                   loading="lazy"
                 />
               </div>
